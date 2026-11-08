@@ -2,6 +2,30 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.5.0] - 2026-11-08（3.0.0 beta）
+
+### 新增
+
+- **Cloudflare 平台（DevDock 套件第三模块）**：Global API Key / API Token 双登录、
+  设置页项目概览卡（Pages / Workers / Zones 三格计数）、左栏账户级仪表盘、
+  工作区标签页项目级部署（Pages 静态站点 / Worker module 一键部署）、部署前审查。
+- **智能体工具 `cloudflare`**：`accounts` / `overview` / `projects` / `workers` /
+  `zones` / `detect` / `deploy` / `review`，与界面走同一套服务方法。
+- 目录类型自动探测（`wrangler.toml` → Worker；`dist`/`build`/`index.html` → Pages）。
+- Pages Direct Upload 与 Workers module upload（`node:https` + multipart，不 shell、不 wrangler）。
+- 「在控制台打开」深度链接（`dash.cloudflare.com/{accountId}/...`），复杂操作不重做 UI。
+- 部署/审查文件筛选：固定跳过 `node_modules`/`.git`/`.env*` 等，单文件 25 MiB、总量 200 MiB 上限。
+- Cloudflare 凭据双格式：`cfk_`（Global Key 新版）/ `cfut_` / `cfat_`（API Token 新版）+ 旧格式兼容。
+- **Git 标签页目录选择器**：会话目录非仓库时，可一键指到子目录里的仓库。
+- npm 官方品牌图标（内嵌 PNG，替代原文字图标）。
+
+### 契约
+
+- 新增 CONTRACT.md §6（Cloudflare），写清凭据形态、账号、overview、projects/workers/zones、
+  部署与审查、文件筛选、`cloudflare` 工具动作清单。
+
+---
+
 ## [1.5.0] - 2026-10-31
 
 ### 修复

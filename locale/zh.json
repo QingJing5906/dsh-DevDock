@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Push",
-    "description": "多 GitHub 账号登录与切换，账号贡献图与最近消息，仓库浏览与管理，以及当前工作区的一键推送与版本撤回。"
+    "title": "DevDock",
+    "description": "统一管理研发账号与服务：GitHub 多账号与一键推送、npm 包的打包发布与审查、Cloudflare 的 Pages/Workers 部署与域名概览。"
   }
 }

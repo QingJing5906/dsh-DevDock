@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Push",
-    "description": "Sign in with several GitHub accounts and switch between them, see contributions and recent notifications, browse and manage repositories, and push or undo the workspace's Git history."
+    "title": "DevDock",
+    "description": "Manage your dev accounts and services in one place: GitHub multi-account and one-click push, npm pack/publish and review, and Cloudflare Pages/Workers deployment with zone overview."
   }
 }

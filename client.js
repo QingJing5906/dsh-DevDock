@@ -641,6 +641,72 @@ window.__ModuleLoader__.load({
         relYesterday: '昨天',
         relDays: '{n} 天前',
 
+        /* Cloudflare */
+        cfSection: 'Cloudflare',
+        cfAuthGlobal: 'Global API Key（全权限，免勾选）',
+        cfAuthToken: 'API Token（可细粒度）',
+        cfAuthGlobalShort: 'Global API Key',
+        cfAuthTokenShort: 'API Token',
+        cfTokenPlaceholder: '粘贴 Cloudflare API Token',
+        cfKeyPlaceholder: 'cfk_... 或旧版十六进制',
+        cfEmailPlaceholder: 'Cloudflare 账户邮箱',
+        cfGlobalHint: 'Global API Key 拥有账户全部权限，只需邮箱 + Key，不用逐个勾选。在 My Profile › API Tokens 页底部「Global API Key」处点 View 获取（新版以 cfk_ 开头）。',
+        cfAdd: '添加账号',
+        cfCurrent: '当前',
+        cfSwitch: '切换',
+        cfRemove: '移除',
+        cfTokenHint: 'Token 需含 Account:Read、Workers Scripts:Edit、Pages:Edit、Zone:Read 等权限组',
+        cfTokenPage: '去 Cloudflare 生成 Token',
+        cfNoAccountHint: '在设置里添加一个 API Token 或 Global API Key',
+        cfOverviewTitle: '项目概览',
+        cfOverviewPages: 'Pages 项目',
+        cfOverviewWorkers: 'Workers',
+        cfOverviewZones: '域名',
+        cfOverviewLoading: '正在读取概览…',
+        cfSelectAccount: '选择账户',
+        cfSelectAccountHint: '一个凭据可能属于多个账户，选一个作为当前账户',
+        cfProjectsTitle: 'Pages 项目',
+        cfWorkersTitle: 'Workers',
+        cfZonesTitle: '域名',
+        cfOpenDash: '在控制台打开',
+        cfEmpty: '没有数据',
+        cfNeedAccount: '请先登录 Cloudflare 账号',
+        cfNoAccountLong: '在 设置 › DevDock › Cloudflare 里添加一个 API Token 或 Global API Key。',
+        cfNewProject: '新建项目',
+        cfNewProjectHint: '项目名会成为 <名称>.pages.dev 的默认站点；之后可在控制台绑定自定义域名。',
+        cfProjectName: '项目名',
+        cfCreate: '创建',
+        cfDelete: '删除',
+        cfDeleteConfirm: '确认删除',
+        cfDeployTitle: '部署',
+        cfDetecting: '正在探测目录…',
+        cfDetectPages: '识别为 Pages 静态站点',
+        cfDetectWorker: '识别为 Worker 项目',
+        cfDetectNone: '这个目录既不是 Pages 静态产物，也不是 Worker 项目',
+        cfNeedDir: '先选一个目录',
+        cfNeedDirHint: '部署需要读取这个目录里的产物或 Worker 源码。可以在上方「选择目录」里指定。',
+        cfPickProject: '选择 Pages 项目…',
+        cfBranchOptional: '分支（可选，留空用生产分支）',
+        cfDeployAction: '部署',
+        cfDeploying: '部署中…',
+        cfDeployedPages: 'Pages 部署完成',
+        cfDeployedWorker: 'Worker 部署完成',
+        cfDeployUrl: '访问地址',
+        cfDeployOpenDash: '在控制台查看',
+        cfReviewOpen: '部署前审查',
+        cfReviewHint: '先检查即将上传的文件，再决定是否部署。规则扫描（敏感信息）始终执行，模型审查可选。',
+        cfReviewBlocker: '存在阻断级问题。仍可部署，但请确认这些内容确实要公开。',
+        cfReviewNone: '未发现明显问题',
+        cfNeedWorker: '请填写 Worker 名',
+        cfSource: '关联仓库',
+        cfBranch: '分支',
+        gitDirPick: '选择目录',
+        gitDirChange: '更换目录',
+        gitDirReset: '跟随会话',
+        gitDirPicked: '已指定',
+        gitDirNone: '未选择目录',
+        tabNotRepoHint: '如果 Git 仓库在子目录里，可以用「选择目录」直接指过去。',
+
         /* contract error codes */
         errForbidden: '请求被拒绝（缺少插件校验头）',
         errBadRequest: '请求参数不正确',
@@ -1220,6 +1286,71 @@ window.__ModuleLoader__.load({
         relHours: '{n} h ago',
         relYesterday: 'yesterday',
         relDays: '{n} d ago',
+
+        cfSection: 'Cloudflare',
+        cfAuthGlobal: 'Global API Key (full access)',
+        cfAuthToken: 'API Token (scoped)',
+        cfAuthGlobalShort: 'Global API Key',
+        cfAuthTokenShort: 'API Token',
+        cfTokenPlaceholder: 'Paste a Cloudflare API Token',
+        cfKeyPlaceholder: 'cfk_... or legacy hex',
+        cfEmailPlaceholder: 'Cloudflare account email',
+        cfGlobalHint: 'A Global API Key carries every account permission — just email + key. Get it under My Profile › API Tokens, bottom section (new keys start with cfk_).',
+        cfAdd: 'Add account',
+        cfCurrent: 'Current',
+        cfSwitch: 'Switch',
+        cfRemove: 'Remove',
+        cfTokenHint: 'The token needs Account:Read, Workers Scripts:Edit, Pages:Edit, Zone:Read and similar permission groups',
+        cfTokenPage: 'Create a token on Cloudflare',
+        cfNoAccountHint: 'Add a Cloudflare API Token or Global API Key in Settings',
+        cfOverviewTitle: 'Project overview',
+        cfOverviewPages: 'Pages projects',
+        cfOverviewWorkers: 'Workers',
+        cfOverviewZones: 'Zones',
+        cfOverviewLoading: 'Reading overview…',
+        cfSelectAccount: 'Choose account',
+        cfSelectAccountHint: 'A credential can belong to several accounts — pick the current one',
+        cfProjectsTitle: 'Pages projects',
+        cfWorkersTitle: 'Workers',
+        cfZonesTitle: 'Zones',
+        cfOpenDash: 'Open in dashboard',
+        cfEmpty: 'No data',
+        cfNeedAccount: 'Sign in to Cloudflare first',
+        cfNoAccountLong: 'Add a Cloudflare API Token or Global API Key under Settings › DevDock › Cloudflare.',
+        cfNewProject: 'New project',
+        cfNewProjectHint: 'The name becomes the default <name>.pages.dev site; add a custom domain in the dashboard later.',
+        cfProjectName: 'Project name',
+        cfCreate: 'Create',
+        cfDelete: 'Delete',
+        cfDeleteConfirm: 'Confirm delete',
+        cfDeployTitle: 'Deploy',
+        cfDetecting: 'Detecting folder…',
+        cfDetectPages: 'Detected a Pages static site',
+        cfDetectWorker: 'Detected a Worker project',
+        cfDetectNone: 'This folder is neither a Pages static build nor a Worker project',
+        cfNeedDir: 'Choose a folder first',
+        cfNeedDirHint: 'Deploying reads the build output or Worker source from this folder. Use Choose folder above.',
+        cfPickProject: 'Pick a Pages project…',
+        cfBranchOptional: 'Branch (optional, defaults to production)',
+        cfDeployAction: 'Deploy',
+        cfDeploying: 'Deploying…',
+        cfDeployedPages: 'Pages deployment finished',
+        cfDeployedWorker: 'Worker deployment finished',
+        cfDeployUrl: 'URL',
+        cfDeployOpenDash: 'Open in dashboard',
+        cfReviewOpen: 'Pre-deploy review',
+        cfReviewHint: 'Review the files that would be uploaded before deploying. Secret scanning always runs; model review is optional.',
+        cfReviewBlocker: 'Blocking issues found. You can still deploy, but make sure this content is meant to be public.',
+        cfReviewNone: 'No problems found',
+        cfNeedWorker: 'Enter a Worker name',
+        cfSource: 'Linked repo',
+        cfBranch: 'Branch',
+        gitDirPick: 'Choose folder',
+        gitDirChange: 'Change folder',
+        gitDirReset: 'Follow session',
+        gitDirPicked: 'Pinned',
+        gitDirNone: 'No folder chosen',
+        tabNotRepoHint: 'If the repository lives in a subfolder, point this panel at it with Choose folder.',
 
         errForbidden: 'Request rejected (missing plugin header)',
         errBadRequest: 'Invalid request parameters',
@@ -2188,6 +2319,8 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-label-primary); }
 /* 菜单浮在内容之上，不挤压布局。 */
 /* 菜单是浮层，父级不能裁。tab-head / page-head 都可能有 overflow。 */
+.dsh-push-tab-dirbar { flex: none; padding: 6px var(--dsh-push-pad-x);
+  border-bottom: 1px solid var(--dsw-alias-border-l1); }
 .dsh-push-tab-head, .dsh-push-page-head { overflow: visible; }
 /* 头部里的切换器是定位基准。 */
 .dsh-push-tab-head .dsh-push-pswitch,
@@ -2498,6 +2631,36 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-label-primary); }
 .dsh-push-assetlist { display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
 .dsh-push-assetrow { display: flex; align-items: center; gap: 6px; }
+
+/* ── Cloudflare 模块 ───────────────────────────────────────────────── */
+.dsh-push-cf-accounts { display: flex; flex-direction: column; gap: 8px; }
+.dsh-push-acc-cards { display: flex; flex-direction: column; gap: 8px; }
+.dsh-push-row-main { display: flex; align-items: center; gap: 8px; flex: 1 1 auto;
+  min-width: 0; overflow: hidden; }
+.dsh-push-row-main > * { min-width: 0; }
+.dsh-push-cf-overview-grid { display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 10px; padding: 4px 0 2px; }
+.dsh-push-cf-overview-cell { display: flex; flex-direction: column; gap: 2px;
+  padding: 12px 10px; border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 10px; background: var(--dsw-alias-bg-subtle); }
+.dsh-push-cf-overview-value { font-size: 20px; font-weight: 700;
+  color: var(--dsw-alias-label-primary); font-variant-numeric: tabular-nums; }
+.dsh-push-cf-overview-label { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.dsh-push-cf-picker { display: flex; align-items: center; gap: 6px; }
+.dsh-push-cf-picker .dsh-push-select { min-width: 150px; }
+.dsh-push-cf-kind { font-size: 12px; color: var(--dsw-alias-label-secondary);
+  padding: 4px 0 2px; }
+.dsh-push-cf-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11px; opacity: .8; padding-top: 2px; }
+.dsh-push-cf-deploy-url { display: flex; align-items: center; gap: 6px;
+  font-size: 11px; padding: 2px 0; }
+.dsh-push-cf-deploy-url a { color: var(--dsw-alias-brand-primary); text-decoration: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-push-cf-deploy-url a:hover { text-decoration: underline; }
+.dsh-push-cf-review { display: flex; flex-direction: column; gap: 8px; }
+.dsh-push-linklike { background: none; border: none; padding: 0; cursor: pointer;
+  color: var(--dsw-alias-brand-primary); font-size: 11px; }
+.dsh-push-linklike:hover { text-decoration: underline; }
 `;
 
     /** One <style> element in document.head; no client.css route is owned here. */
@@ -5221,6 +5384,14 @@ window.__ModuleLoader__.load({
             h(NpmSection, { ctx })));
       }
 
+      if (platform === 'cloudflare') {
+        return h('div', { className: 'dsh-push-root dsh-push-settings', style: densityStyle(density) },
+          h('div', { className: 'dsh-push-settings-head' },
+            h(PlatformSwitcher, { value: platform, onChange: switchPlatform, variant: 'settings' })),
+          h('div', { className: 'dsh-push-settings-body' },
+            h(CloudflareSection, { ctx })));
+      }
+
       return h('div', { className: 'dsh-push-root dsh-push-settings', style: densityStyle(density) },
         // GitHub 的一页，顶部同样有平台切换器。
         h('div', { className: 'dsh-push-settings-head' },
@@ -5368,6 +5539,7 @@ window.__ModuleLoader__.load({
 const PLATFORMS = [
   { id: 'github', label: 'GitHub' },
   { id: 'npm', label: 'npm' },
+  { id: 'cloudflare', label: 'Cloudflare' },
 ];
 
 /** 每个入口各自记住自己的平台：在设置页切到 npm 不该影响工作区标签页。 */
@@ -5381,17 +5553,41 @@ function writePlatform(surface, id) {
 }
 
 
-/** npm 标记：品牌红底 + 三个字母，和 GitHub 的八爪猫一样是「可辨识的图标」。 */
+/**
+ * npm 标记：官方品牌图标（红底圆角 + 白色 n）。
+ *
+ * 与 GithubMark / CloudflareMark 同一规则：可辨识、能缩到 14px 仍清楚。
+ * PNG 已内嵌成 data URI，自包含、无外部依赖；红底白 n 在深浅主题下都成立。
+ */
+const NPM_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAEHElEQVR4nO3cW0ojUQBF0UQckmKc/4cRnZNNd6P4yKOMiUXdvda3CYVwdm5VIOvVBTxt7l4u8b5Qdrt9XJ/7Pc/yhgYPywzCj97A8GHZITjphYYPY4TgWy8wfBgrBFdT/9D4YRm+s9VJATB+WJapmz0aAOOHZZqy3YMBMH5YtmMb3hsA44cxHNryzgAYP4xl36a/BMD4YUy7tj35a0BgPB8C4NMfxvZ5404AEPYWAJ/+0PB+604AEPYvAD79oeV1804AECYAECYAELZ2/w9dTgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQJgAQdr0a2M3Ddu5LYADP95vVqJwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIEwAIOx67gvgv+f7TepfcfOwnfsScAKANrcAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAECYAELZ+2ty9zH0RwDycACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACBMACDs6nb7uJ77IoDf93f7TgAQJgAQJgBQD4DnANDyunknAAh7C4BTADS837oTAIR9CIBTAIzt88adACDsSwCcAmBMu7a98wQgAjCWfZveewsgAjCGQ1s++AxABGDZjm346ENAEYBlmrLdSd8CiAAsy9TNTv4aUARgGb6z1ZN+DORpc/dyyuuAyznlQ/pHvwYkBDC/n5zOz/JzYEIAv+8ct+UX+T1AQYDV2V3iOdwf+quD+kvYR1cAAAAASUVORK5CYII=';
+
 function NpmMark(props) {
-  const size = (props && props.size) || 16;
-  return h('span', {
-    className: 'dsh-push-npm-mark',
-    style: {
-      width: size + 'px',
-      height: size + 'px',
-      fontSize: Math.max(6, Math.round(size * 0.46)) + 'px',
-    },
-  }, 'npm');
+  const px = (props && props.size) || 16;
+  return h('img', {
+    src: NPM_PNG,
+    width: px,
+    height: px,
+    alt: 'npm',
+    style: { display: 'block', flex: 'none', objectFit: 'contain' },
+  });
+}
+
+/**
+ * Cloudflare 标记：内嵌的官方图标 PNG（32×32 RGBA）。
+ *
+ * 与 GithubMark / NpmMark 同一规则：可辨识、随主题可读、无外部依赖。
+ */
+const CLOUDFLARE_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABHNCSVQICAgIfAhkiAAAA65JREFUWIXtlV1oHFUUx3/3zuzsZ5pmm2xSU20qRKUSjQSsRakx1CJKxJZWRalVUCFWREGK2jcfAvqgWKw+iMlLhQoitvRF0TZECgWL2IdCS7UByZdpPjbJ7szsfNzrwyZmbbJLAvXjYX8w3JkL95z/Pf9zGKhSpcp/jPgHzut/SUB34tXO0Vt2dMTqY0oaUzOuffCUNWJPnh1bi4i1ChCwNTL0QXRPSzzXQxBuIWKm0VqitUuoRjHig+KVxLvw0wSgbqQAAXfW6d7wMCm3B0/H8BDaKwkUByIo4tbVH4bSL+98P/4jDASVghqrz39/jT4ydxTTewlbW3kH4YfgU/IEYBQQkjB9a8btWp+SZ769ODZeKaqsfONdSehMAfKL5ya70P4ebC3zhfKHXCDIA/mg+fWd6gh0RisJKGNBS0x/lHwH030YpcXIfPxsc1x1UbDb826lcEskAdIivDBS+0z7exe+okw/mMu37krqT9zPCXJ7sTFQ0Gzk7sWFSje/Hh+IFLS4ewNPQuzcfZ1PyHMDx68BDsUp0SsJEP3P+m3gP4KNUXLbNY+rBFBwJW9c1acf6iPh3Iza/ce1KdWf6T5xnKJbelkPDI/l1uGoZLDKUpfDiKOxjNnD54PTmLKDebeVXPaBhrrgMz24uw8SG2GpAhLuaZrvdV5MWuJRPFtWqra1sAqWSrP4LiwggiaK/fOvsbe2NLg+EZHA9gQeENgGiXCfHuxKiB2nnhew1brUKx6/PW1/jKPqKSB9F+EtZhNCx4yIMqJSI+RiNoVQIRoFOkSrEE1xlSrAktP5fLw/9fbFT2sbGzdmv97ejx+04XhRQmUiQ4t1SffyJX1A9O1v3fbCtuAEjmoM80Vj/oa0RgdmGr5BmF5oGr7vGV4+0IW8HbhzBeXaPu7EbOiOZT1nciawh7K/Z0cnpoeAcYqNJoFNvYe6H2ytr9/cHJ9r6WjK7rNqdYraDWeEPnrbl7iFveE8ciXbo4Ah0KJc3XXJnkQTkyGe1SfeuPwaEPNPPtZjNlhvkp9N42lBCLgIksBNTYHJuppuvIIwoguzq0uC/2XDwtf1s6BL9jSgEPhKkiwcqInWfzj3fdshYnI/OcdE6WIUA0gAEUB4pgn2OJG1/ULLIii2tTCcg0/fkWJ9bTtuOIxpAPGl7kVpTANq6ubMY8Ny18ljIcOrGDshRFmhBYA5yGQgdPC++y0xnTGzT52/osTo1C/Lzm1ujOlNme1eqaM3kpWMrFKlyv+TPwEkF4Sv0tp2CgAAAABJRU5ErkJggg==';
+
+function CloudflareMark(props) {
+  const px = (props && props.size) || 16;
+  return h('img', {
+    src: CLOUDFLARE_PNG,
+    width: px,
+    height: px,
+    alt: 'Cloudflare',
+    style: { display: 'block', flex: 'none', objectFit: 'contain' },
+  });
 }
 
 /**
@@ -5435,6 +5631,7 @@ function PlatformMark(props) {
   const id = props && props.id;
   const size = (props && props.size) || 14;
   if (id === 'npm') return h(NpmMark, { size });
+  if (id === 'cloudflare') return h(CloudflareMark, { size });
   return h(GithubMark, { size });
 }
 
@@ -7577,6 +7774,832 @@ function NpmProjectPanel(props) {
     }));
 }
 
+/* ───────────── Cloudflare 模块：账号卡片 + 概览 ───────────── */
+
+/** 由 CloudflareAccountCards 等刷新。 */
+const cloudflareAccountCache = [];
+
+/**
+ * Cloudflare 账号卡片（设置页用）。
+ *
+ * 两种登录方式：Global API Key（邮箱 + Key，全权限免勾选）与 API Token
+ * （可细粒度，需勾权限）。默认 Global Key —— 用户不必逐个勾权限组。
+ *
+ * @param {{ctx: object, onChanged?: () => void}} props
+ */
+function CloudflareAccountCards(props) {
+  const ctx = props.ctx;
+  const [data, setData] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const [authKind, setAuthKind] = useState(() => readViewPref('cf.authKind', 'global'));
+  const [token, setToken] = useState('');
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const aliveRef = useRef(true);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => { aliveRef.current = false; };
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const next = await api(ctx, API + '/cf/accounts');
+      cloudflareAccountCache.length = 0;
+      if (next && Array.isArray(next.accounts)) cloudflareAccountCache.push(...next.accounts);
+      if (aliveRef.current) setData(next || { accounts: [], activeId: null });
+    } catch (err) {
+      if (aliveRef.current) setError(err.message);
+    }
+  }, [ctx]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const run = async (label, action) => {
+    setBusy(label);
+    setError('');
+    try {
+      await action();
+      await load();
+      if (typeof props.onChanged === 'function') props.onChanged();
+    } catch (err) {
+      if (aliveRef.current) setError(err.message);
+    } finally {
+      if (aliveRef.current) setBusy('');
+    }
+  };
+
+  const add = () => run('add', async () => {
+    const value = String(token || '').trim();
+    const mail = String(email || '').trim();
+    if (value === '') return;
+    if (authKind === 'global' && mail === '') return;
+    const body = authKind === 'global'
+      ? { authKind: 'global', email: mail, key: value }
+      : { authKind: 'token', token: value };
+    await api(ctx, API + '/cf/account', { method: 'POST', body });
+    if (aliveRef.current) { setToken(''); setEmail(''); setAdding(false); }
+  });
+
+  const list = (data && data.accounts) || [];
+  const activeId = data ? data.activeId : null;
+
+  const tokenField = h('input', {
+    className: 'dsh-push-input dsh-push-acc-token',
+    type: 'password',
+    value: token,
+    placeholder: authKind === 'global' ? t('cfKeyPlaceholder') : t('cfTokenPlaceholder'),
+    spellCheck: false,
+    onChange: (e) => setToken(e.target.value),
+  });
+
+  const kindSwitch = h('div', { className: 'dsh-push-inline' },
+    h(Btn, {
+      mini: true,
+      active: authKind === 'global',
+      onClick: () => { setAuthKind('global'); writeViewPref('cf.authKind', 'global'); },
+    }, t('cfAuthGlobal')),
+    h(Btn, {
+      mini: true,
+      active: authKind === 'token',
+      onClick: () => { setAuthKind('token'); writeViewPref('cf.authKind', 'token'); },
+    }, t('cfAuthToken')));
+
+  const emailField = h('input', {
+    className: 'dsh-push-input',
+    type: 'email',
+    value: email,
+    placeholder: t('cfEmailPlaceholder'),
+    spellCheck: false,
+    onChange: (e) => setEmail(e.target.value),
+  });
+
+  const addPanel = h('div', { className: 'dsh-push-acc-panel' },
+    kindSwitch,
+    authKind === 'global' ? emailField : null,
+    tokenField,
+    h('div', { className: 'dsh-push-hint' }, authKind === 'global' ? t('cfGlobalHint') : t('cfTokenHint')),
+    h('div', { className: 'dsh-push-inline' },
+      h(Btn, {
+        kind: 'primary',
+        disabled: busy === 'add' || token.trim() === '' || (authKind === 'global' && email.trim() === ''),
+        onClick: add,
+      }, t('cfAdd')),
+      h(Btn, { disabled: Boolean(busy), onClick: () => { setAdding(false); setToken(''); setEmail(''); } }, t('cancel')),
+      h('button', {
+        type: 'button',
+        className: 'dsh-push-linklike',
+        onClick: () => { try { window.open('https://dash.cloudflare.com/profile/api-tokens', '_blank'); } catch { /* ignore */ } },
+      }, t('cfTokenPage'))));
+
+  const addRow = h('button', {
+    type: 'button',
+    className: 'dsh-push-acc-addrow',
+    onClick: () => setAdding(true),
+  }, h(Icon, { name: 'plus', size: 12 }), t('cfAdd'));
+
+  const emptyCard = h('button', {
+    type: 'button',
+    className: 'dsh-push-acc-card dsh-push-acc-card--empty',
+    onClick: () => setAdding(true),
+  },
+    h(CloudflareMark, { size: 20 }),
+    h('span', { className: 'dsh-push-acc-card-empty' }, t('cfAdd')),
+    h('span', { className: 'dsh-push-acc-card-hint' }, t('cfNoAccountHint')));
+
+  const accountCard = (account) => h('div', {
+    key: account.id,
+    className: 'dsh-push-acc-card',
+  },
+    h(CloudflareMark, { size: 22 }),
+    h('div', { className: 'dsh-push-acc-card-main' },
+      h('div', { className: 'dsh-push-acc-card-name' }, account.login),
+      h('div', { className: 'dsh-push-acc-card-sub' },
+        h('span', { className: 'dsh-push-acc-card-login' },
+          account.authKind === 'global' ? t('cfAuthGlobalShort') : t('cfAuthTokenShort')),
+        account.accountName
+          ? h('span', { className: 'dsh-push-acc-card-login' }, account.accountName)
+          : null,
+        account.id === activeId
+          ? h('span', { className: 'dsh-push-pill' }, t('cfCurrent'))
+          : null)),
+    h('div', { className: 'dsh-push-inline' },
+      account.id === activeId
+        ? null
+        : h(Btn, {
+          mini: true,
+          disabled: Boolean(busy),
+          onClick: () => run('switch', () => api(ctx, API + '/cf/account/active', {
+            method: 'POST',
+            body: { id: account.id },
+          })),
+        }, t('cfSwitch')),
+      h('button', {
+        type: 'button',
+        className: 'dsh-push-iconbtn',
+        title: t('cfRemove'),
+        'aria-label': t('cfRemove'),
+        disabled: Boolean(busy),
+        onClick: () => run('remove', () => api(ctx, API + '/cf/account/remove', {
+          method: 'POST',
+          body: { id: account.id },
+        })),
+      }, h(Icon, { name: 'close', size: 12 }))));
+
+  return h('div', { className: 'dsh-push-cf-accounts' },
+    error ? h('div', { className: 'dsh-push-error' }, error) : null,
+    list.length === 0
+      ? (adding ? addPanel : emptyCard)
+      : h('div', { className: 'dsh-push-acc-cards' },
+        list.map(accountCard),
+        adding ? addPanel : addRow));
+}
+
+/**
+ * 设置页的项目概览卡：Pages / Workers / Zones 三格计数。
+ * @param {{ctx: object, reloadKey?: number}} props
+ */
+function CloudflareOverviewCard(props) {
+  const ctx = props.ctx;
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const aliveRef = useRef(true);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => { aliveRef.current = false; };
+  }, []);
+
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      const next = await api(ctx, API + '/cf/overview');
+      if (aliveRef.current) setData(next);
+    } catch (err) {
+      if (aliveRef.current) setData(null);
+      if (err.code !== 'NO_ACCOUNT' && aliveRef.current) setError(err.message);
+    }
+  }, [ctx]);
+
+  useEffect(() => { load(); }, [load, props.reloadKey]);
+
+  const cells = [
+    { key: 'pages', label: t('cfOverviewPages'), value: data ? data.pages.count : null },
+    { key: 'workers', label: t('cfOverviewWorkers'), value: data ? data.workers.count : null },
+    { key: 'zones', label: t('cfOverviewZones'), value: data ? data.zones.count : null },
+  ];
+
+  const body = data === null && error === ''
+    ? h('div', { className: 'dsh-push-hint' }, t('cfOverviewLoading'))
+    : h('div', { className: 'dsh-push-cf-overview-grid' },
+      cells.map((cell) => h('div', { key: cell.key, className: 'dsh-push-cf-overview-cell' },
+        h('div', { className: 'dsh-push-cf-overview-value' }, cell.value === null ? '—' : String(cell.value)),
+        h('div', { className: 'dsh-push-cf-overview-label' }, cell.label))));
+
+  return h('div', { className: 'dsh-push-group' },
+    h('div', { className: 'dsh-push-group-head' },
+      h('span', null, t('cfOverviewTitle')),
+      h(Btn, { mini: true, onClick: load }, t('refresh'))),
+    error ? h('div', { className: 'dsh-push-error' }, error) : null,
+    body);
+}
+
+/**
+ * 设置页的 Cloudflare 一页：账号卡片 + 项目概览。
+ * @param {{ctx: object, reloadKey?: number}} props
+ */
+function CloudflareSection(props) {
+  const ctx = props.ctx;
+  const [reloadKey, setReloadKey] = useState(0);
+  return h('div', { className: 'dsh-push-npm-settings' },
+    h(CloudflareAccountCards, { ctx, onChanged: () => setReloadKey((n) => n + 1) }),
+    h(CloudflareOverviewCard, { ctx, reloadKey }));
+}
+
+/**
+ * Cloudflare 账户下拉（一个凭据可能属于多个账户）。
+ * @param {{ctx: object, onChange?: () => void, onError?: (m: string) => void}} props
+ */
+function CloudflareAccountPicker(props) {
+  const ctx = props.ctx;
+  const [accounts, setAccounts] = useState([]);
+  const [activeAccountId, setActiveAccountId] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const loadAccountList = useCallback(async () => {
+    try {
+      const next = await api(ctx, API + '/cf/accounts/list');
+      if (next && Array.isArray(next.items)) setAccounts(next.items);
+      if (next && next.activeAccountId) setActiveAccountId(next.activeAccountId);
+    } catch { /* 保留旧值 */ }
+  }, [ctx]);
+
+  useEffect(() => { loadAccountList(); }, [loadAccountList]);
+
+  const switchTo = async (accountId, accountName) => {
+    if (!accountId) return;
+    setBusy(true);
+    try {
+      await api(ctx, API + '/cf/account/select', { method: 'POST', body: { accountId, accountName } });
+      setActiveAccountId(accountId);
+      if (typeof props.onChange === 'function') props.onChange();
+    } catch (err) {
+      if (typeof props.onError === 'function') props.onError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (accounts.length === 0) return null;
+  return h('div', { className: 'dsh-push-cf-picker', title: t('cfSelectAccountHint') },
+    h(CloudflareMark, { size: 14 }),
+    h('span', { className: 'dsh-push-hint' }, t('cfSelectAccount')),
+    h('select', {
+      className: 'dsh-push-select',
+      value: activeAccountId,
+      disabled: busy,
+      onChange: (e) => {
+        const row = accounts.find((a) => a.id === e.target.value);
+        switchTo(e.target.value, row ? row.name : '');
+      },
+    }, accounts.map((account) => h('option', {
+      key: account.id,
+      value: account.id,
+    }, account.name || account.id))));
+}
+
+/* ───────────── Cloudflare 左栏仪表盘 ───────────── */
+
+/**
+ * Cloudflare 面板（左栏 main 页）：Pages / Workers / Zones 三块仪表盘。
+ * @param {{ctx: object, reloadKey?: number}} props
+ */
+function CloudflarePanel(props) {
+  const ctx = props.ctx;
+  const [tab, setTab] = useState('pages');
+  const [projects, setProjects] = useState(null);
+  const [workers, setWorkers] = useState(null);
+  const [zones, setZones] = useState(null);
+  const [accountId, setAccountId] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [needAccount, setNeedAccount] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [deleteArm, setDeleteArm] = useState('');
+  const aliveRef = useRef(true);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => { aliveRef.current = false; };
+  }, []);
+
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      const [pages, workerData, zoneData] = await Promise.all([
+        api(ctx, API + '/cf/projects'),
+        api(ctx, API + '/cf/workers'),
+        api(ctx, API + '/cf/zones'),
+      ]);
+      if (!aliveRef.current) return;
+      setProjects(pages.items || []);
+      setWorkers(workerData.items || []);
+      setZones(zoneData.items || []);
+      setAccountId(pages.accountId || workerData.accountId || '');
+      setNeedAccount(false);
+    } catch (err) {
+      if (!aliveRef.current) return;
+      if (err.code === 'NO_ACCOUNT') setNeedAccount(true);
+      else setError(err.message);
+      setProjects((prev) => prev ?? []);
+      setWorkers((prev) => prev ?? []);
+      setZones((prev) => prev ?? []);
+    } finally {
+      if (aliveRef.current) setLoading(false);
+    }
+  }, [ctx]);
+
+  useEffect(() => { setLoading(true); load(); }, [load, props.reloadKey]);
+
+  const refresh = async () => {
+    setBusy('refresh');
+    await load();
+    if (aliveRef.current) setBusy('');
+  };
+
+  const runAction = async (label, fn) => {
+    setBusy(label);
+    setError('');
+    try {
+      await fn();
+      await load();
+    } catch (err) {
+      if (aliveRef.current) setError(err.message);
+    } finally {
+      if (aliveRef.current) setBusy('');
+    }
+  };
+
+  const createProject = () => {
+    const name = newName.trim();
+    if (!name) return;
+    return runAction('create', async () => {
+      await api(ctx, API + '/cf/projects/create', { method: 'POST', body: { name } });
+      if (aliveRef.current) { setNewName(''); setNewOpen(false); }
+    });
+  };
+
+  const openDash = (path) => {
+    try { window.open('https://dash.cloudflare.com/' + encodeURIComponent(accountId) + '/' + path, '_blank', 'noopener'); } catch { /* ignore */ }
+  };
+
+  /** 一个资源行：主信息 + 副信息 + 右侧动作。 */
+  const resourceRow = (key, title, subtitle, dashPath, extraActions) => h('div', { key, className: 'dsh-push-row' },
+    h('div', { className: 'dsh-push-row-label' },
+      h('div', { className: 'dsh-push-row-title dsh-push-mono', title }, title),
+      subtitle ? h('div', { className: 'dsh-push-row-hint' }, subtitle) : null),
+    h('div', { className: 'dsh-push-row-control' },
+      extraActions || null,
+      h(Btn, { mini: true, title: t('cfOpenDash'), onClick: () => openDash(dashPath) },
+        h(Icon, { name: 'external', size: 11 }))));
+
+  const deleteButton = (kind, name) => h('button', {
+    type: 'button',
+    className: 'dsh-push-iconbtn',
+    title: deleteArm === kind + ':' + name ? t('cfDeleteConfirm') : t('cfDelete'),
+    'aria-label': t('cfDelete'),
+    disabled: Boolean(busy),
+    onClick: () => {
+      const armKey = kind + ':' + name;
+      if (deleteArm !== armKey) { setDeleteArm(armKey); return; }
+      setDeleteArm('');
+      const route = kind === 'projects' ? '/cf/projects/delete' : '/cf/workers/delete';
+      runAction('delete', () => api(ctx, API + route, {
+        method: 'POST',
+        body: { name, confirm: true },
+      }));
+    },
+  }, h(Icon, { name: 'close', size: 12 }));
+
+  if (needAccount) {
+    return h('div', { className: 'dsh-push-pickguide' },
+      h(CloudflareMark, { size: 28 }),
+      h('div', { className: 'dsh-push-pickguide-title' }, t('cfNeedAccount')),
+      h('div', { className: 'dsh-push-pickguide-text' }, t('cfNoAccountLong')));
+  }
+
+  if (loading) {
+    return h('div', { className: 'dsh-push-skel', 'aria-hidden': 'true' },
+      CONTRIB_SKELETON.map((row) => h('div', { key: row, className: 'dsh-push-skel-row' })));
+  }
+
+  const tabOptions = [
+    { value: 'pages', label: t('cfProjectsTitle') + (projects ? ' ' + projects.length : '') },
+    { value: 'workers', label: t('cfWorkersTitle') + (workers ? ' ' + workers.length : '') },
+    { value: 'zones', label: t('cfZonesTitle') + (zones ? ' ' + zones.length : '') },
+  ];
+
+  const pagesList = (projects || []).length === 0
+    ? h('div', { className: 'dsh-push-hint' }, t('cfEmpty'))
+    : h('div', { className: 'dsh-push-rows' }, projects.map((p) => {
+      const sub = [
+        p.latestUrl ? p.latestUrl : null,
+        p.repoName ? p.repoOwner + '/' + p.repoName : null,
+      ].filter(Boolean).join(' · ');
+      return resourceRow(p.name, p.name, sub, 'workers-and-pages/view/pages/' + p.name, deleteButton('projects', p.name));
+    }));
+
+  const workersList = (workers || []).length === 0
+    ? h('div', { className: 'dsh-push-hint' }, t('cfEmpty'))
+    : h('div', { className: 'dsh-push-rows' }, workers.map((w) => resourceRow(
+      w.name, w.name, relativeTime(w.modifiedOn), 'workers/view/' + w.name,
+      deleteButton('workers', w.name),
+    )));
+
+  const zonesList = (zones || []).length === 0
+    ? h('div', { className: 'dsh-push-hint' }, t('cfEmpty'))
+    : h('div', { className: 'dsh-push-rows' }, zones.map((z) => resourceRow(
+      z.id, z.name, z.status, 'zones/' + z.id, null,
+    )));
+
+  const newModal = newOpen
+    ? h(Modal, {
+      open: true,
+      onClose: () => { setNewOpen(false); setNewName(''); },
+      title: t('cfNewProject'),
+      footer: [
+        h(Btn, { key: 'create', kind: 'primary', disabled: busy === 'create' || newName.trim() === '', onClick: createProject }, t('cfCreate')),
+        h(Btn, { key: 'close', onClick: () => { setNewOpen(false); setNewName(''); } }, t('cancel')),
+      ],
+    },
+      h('div', { className: 'dsh-push-form' },
+        h('input', {
+          className: 'dsh-push-input',
+          value: newName,
+          placeholder: t('cfProjectName'),
+          spellCheck: false,
+          onChange: (e) => setNewName(e.target.value),
+        }),
+        h('div', { className: 'dsh-push-hint' }, t('cfNewProjectHint'))))
+    : null;
+
+  return h('div', null,
+    h('div', { className: 'dsh-push-group' },
+      h('div', { className: 'dsh-push-group-head' },
+        h('span', null, t('cfOverviewTitle')),
+        h('div', { className: 'dsh-push-inline' },
+          tab === 'pages'
+            ? h(Btn, { mini: true, disabled: Boolean(busy), onClick: () => setNewOpen(true) }, t('cfNewProject'))
+            : null,
+          h(Btn, { mini: true, disabled: Boolean(busy), onClick: refresh }, busy ? t('loading') : t('refresh')))),
+      h(CloudflareAccountPicker, { ctx, onError: setError, onChange: refresh }),
+      error ? h('div', { className: 'dsh-push-error' }, error) : null,
+      h('div', { className: 'dsh-push-modal-tabs' }, h(TabRow, { options: tabOptions, value: tab, onChange: setTab })),
+      tab === 'pages' ? pagesList : (tab === 'workers' ? workersList : zonesList)),
+    newModal);
+}
+
+/* ───────────── Cloudflare 工作区标签页（部署） ───────────── */
+
+/**
+ * 工作区标签页的 Cloudflare 一页：项目级部署。
+ * @param {{ctx: object, scope?: {cwd: string, repoRoot?: string}}} props
+ */
+function CloudflareWorkspaceTab(props) {
+  const ctx = props.ctx;
+  const cwd = (props.scope && (props.scope.repoRoot || props.scope.cwd)) || '';
+  const [kind, setKind] = useState(null);
+  const [detecting, setDetecting] = useState(false);
+  const [projects, setProjects] = useState(null);
+  const [project, setProject] = useState('');
+  const [workerName, setWorkerName] = useState('');
+  const [branch, setBranch] = useState('');
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const aliveRef = useRef(true);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => { aliveRef.current = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const id = setTimeout(() => { if (aliveRef.current) setNotice(''); }, TOAST_MS);
+    return () => clearTimeout(id);
+  }, [notice]);
+
+  const detect = useCallback(async () => {
+    if (!cwd) return;
+    setDetecting(true);
+    setError('');
+    try {
+      const data = await api(ctx, API + '/cf/detect?path=' + encodeURIComponent(cwd));
+      if (aliveRef.current) setKind(data && data.kind ? data.kind.type : null);
+    } catch (err) {
+      if (aliveRef.current) { setError(err.message); setKind(null); }
+    } finally {
+      if (aliveRef.current) setDetecting(false);
+    }
+  }, [ctx, cwd]);
+
+  const loadProjects = useCallback(async () => {
+    try {
+      const data = await api(ctx, API + '/cf/projects');
+      if (!aliveRef.current) return;
+      const items = data.items || [];
+      setProjects(items);
+      if (items.length === 1) setProject(items[0].name);
+    } catch (err) {
+      if (aliveRef.current && err.code !== 'NO_ACCOUNT') setError(err.message);
+      if (aliveRef.current) setProjects([]);
+    }
+  }, [ctx]);
+
+  useEffect(() => { detect(); loadProjects(); }, [detect, loadProjects]);
+
+  const deploy = async () => {
+    setBusy('deploy');
+    setError('');
+    setResult(null);
+    try {
+      const body = {
+        path: cwd,
+        kind,
+        project: kind === 'pages' ? project.trim() : undefined,
+        name: kind === 'worker' ? workerName.trim() : undefined,
+        branch: kind === 'pages' && branch.trim() !== '' ? branch.trim() : undefined,
+      };
+      const data = await api(ctx, API + '/cf/deploy', { method: 'POST', body });
+      if (aliveRef.current) setResult(data);
+    } catch (err) {
+      if (aliveRef.current) setError(err.message);
+    } finally {
+      if (aliveRef.current) setBusy('');
+    }
+  };
+
+  const copyUrl = async (url) => {
+    const ok = await copyText(url);
+    if (aliveRef.current) setNotice(ok ? t('copied') : t('copyFailed'));
+  };
+
+  if (!cwd) {
+    return h('div', { className: 'dsh-push-pickguide' },
+      h(CloudflareMark, { size: 28 }),
+      h('div', { className: 'dsh-push-pickguide-title' }, t('cfNeedDir')),
+      h('div', { className: 'dsh-push-pickguide-text' }, t('cfNeedDirHint')));
+  }
+
+  const kindHint = detecting
+    ? h('div', { className: 'dsh-push-hint' }, t('cfDetecting'))
+    : kind === 'pages'
+      ? h('div', { className: 'dsh-push-cf-kind' }, t('cfDetectPages'))
+      : kind === 'worker'
+        ? h('div', { className: 'dsh-push-cf-kind' }, t('cfDetectWorker'))
+        : h('div', { className: 'dsh-push-hint' }, t('cfDetectNone'));
+
+  const projectSelect = kind === 'pages' && projects && projects.length > 0
+    ? h('select', {
+      className: 'dsh-push-select',
+      value: project,
+      onChange: (e) => setProject(e.target.value),
+    },
+      h('option', { value: '' }, t('cfPickProject')),
+      projects.map((p) => h('option', { key: p.name, value: p.name }, p.name)))
+    : null;
+
+  const deployForm = kind === null
+    ? null
+    : h('div', { className: 'dsh-push-group' },
+      kind === 'pages'
+        ? (projectSelect || h('input', {
+          className: 'dsh-push-input',
+          value: project,
+          placeholder: t('cfProjectName'),
+          spellCheck: false,
+          onChange: (e) => setProject(e.target.value),
+        }))
+        : h('input', {
+          className: 'dsh-push-input',
+          value: workerName,
+          placeholder: t('cfNeedWorker'),
+          spellCheck: false,
+          onChange: (e) => setWorkerName(e.target.value),
+        }),
+      kind === 'pages'
+        ? h('input', {
+          className: 'dsh-push-input',
+          value: branch,
+          placeholder: t('cfBranchOptional'),
+          spellCheck: false,
+          onChange: (e) => setBranch(e.target.value),
+        })
+        : null,
+      h('div', { className: 'dsh-push-inline' },
+        h(Btn, {
+          kind: 'primary',
+          disabled: Boolean(busy) || (kind === 'pages' && project.trim() === '') || (kind === 'worker' && workerName.trim() === ''),
+          onClick: deploy,
+        }, busy === 'deploy' ? t('cfDeploying') : t('cfDeployAction')),
+        h(Btn, { disabled: Boolean(busy), onClick: () => setReviewOpen(true) }, t('cfReviewOpen'))));
+
+  const deployUrl = result
+    ? (result.kind === 'pages' ? (result.deployment && result.deployment.url) : result.url)
+    : '';
+
+  const resultBlock = result
+    ? h('div', { className: 'dsh-push-group' },
+      h('div', { className: 'dsh-push-group-head' },
+        h('span', null, result.kind === 'pages' ? t('cfDeployedPages') : t('cfDeployedWorker'))),
+      deployUrl
+        ? h('div', { className: 'dsh-push-cf-deploy-url' },
+          h('a', {
+            href: deployUrl,
+            target: '_blank',
+            rel: 'noopener',
+            className: 'dsh-push-mono',
+            title: deployUrl,
+          }, deployUrl),
+          h(Btn, { mini: true, onClick: () => copyUrl(deployUrl) }, t('copy')))
+        : null,
+      result.dashUrl
+        ? h('div', { className: 'dsh-push-inline' },
+          h(Btn, { mini: true, onClick: () => { try { window.open(result.dashUrl, '_blank', 'noopener'); } catch { /* ignore */ } } }, t('cfDeployOpenDash')))
+        : null)
+    : null;
+
+  return h('div', null,
+    h('div', { className: 'dsh-push-group' },
+      h('div', { className: 'dsh-push-group-head' },
+        h('span', null, t('cfDeployTitle')),
+        h(Btn, { mini: true, disabled: detecting, onClick: () => { detect(); loadProjects(); } },
+          detecting ? t('cfDetecting') : t('refresh'))),
+      kindHint,
+      h('div', { className: 'dsh-push-hint dsh-push-cf-path', title: cwd }, cwd)),
+    deployForm,
+    resultBlock,
+    notice ? h('div', { className: 'dsh-push-hint' }, notice) : null,
+    error ? h('div', { className: 'dsh-push-error' }, error) : null,
+    h(CloudflareReviewDialog, {
+      open: reviewOpen,
+      ctx,
+      cwd,
+      kind,
+      onClose: () => setReviewOpen(false),
+      onReviewed: () => {},
+    }));
+}
+
+/**
+ * 部署前审查弹窗（Cloudflare 版）。
+ * @param {{ctx: object, open: boolean, cwd: string, kind: string|null,
+ *   onClose: () => void, onReviewed?: (data: object) => void}} props
+ */
+function CloudflareReviewDialog(props) {
+  const ctx = props.ctx;
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const aliveRef = useRef(true);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => { aliveRef.current = false; };
+  }, []);
+
+  useEffect(() => {
+    if (props.open) { setResult(null); setError(''); }
+  }, [props.open]);
+
+  if (!props.open) return null;
+
+  const run = async () => {
+    setRunning(true);
+    setError('');
+    setResult(null);
+    try {
+      const data = await api(ctx, API + '/cf/review', {
+        method: 'POST',
+        body: { path: props.cwd, kind: props.kind || undefined },
+      });
+      if (aliveRef.current) {
+        setResult(data);
+        if (typeof props.onReviewed === 'function') props.onReviewed(data);
+      }
+    } catch (err) {
+      if (aliveRef.current) setError(err.message);
+    } finally {
+      if (aliveRef.current) setRunning(false);
+    }
+  };
+
+  const findings = result ? result.findings || [] : [];
+  const blockers = findings.filter((f) => f.severity === 'blocker').length;
+
+  const body = running
+    ? h('div', { className: 'dsh-push-hint' }, t('rvRunning'))
+    : result
+      ? h('div', { className: 'dsh-push-cf-review' },
+        blockers > 0 ? h('div', { className: 'dsh-push-error' }, t('cfReviewBlocker')) : null,
+        findings.length === 0
+          ? h('div', { className: 'dsh-push-hint' }, t('cfReviewNone'))
+          : h('div', { className: 'dsh-push-rv-findings' },
+            findings.map((f, i) => h('div', { key: i, className: 'dsh-push-rv-finding' },
+              h('span', { className: 'dsh-push-rv-sev dsh-push-rv-sev--' + f.severity },
+                h('span', { className: 'dsh-push-rv-dot' }),
+                t(SEVERITY_LABEL[f.severity] || 'rvSeverityInfo')),
+              h('span', { className: 'dsh-push-rv-finding-body' },
+                h('span', { className: 'dsh-push-rv-finding-head' },
+                  h('span', { className: 'dsh-push-rv-finding-title' }, f.title)),
+                f.detail ? h('span', { className: 'dsh-push-rv-finding-detail' }, f.detail) : null,
+                f.file ? h('span', { className: 'dsh-push-rv-finding-file' }, f.file) : null)))),
+        h('div', { className: 'dsh-push-hint' }, result.summary))
+      : h('div', { className: 'dsh-push-hint' }, t('cfReviewHint'));
+
+  return h(Modal, {
+    open: true,
+    onClose: props.onClose,
+    title: t('cfReviewOpen'),
+    footer: [
+      h(Btn, { key: 'run', kind: 'primary', disabled: running, onClick: run }, running ? t('rvRunning') : t('pjRun')),
+      h(Btn, { key: 'close', onClick: props.onClose }, t('close')),
+    ],
+  },
+    error ? h('div', { className: 'dsh-push-error' }, error) : null,
+    body);
+}
+
+/* ───────────── Git 目录选择（工作区标签页） ───────────── */
+
+/**
+ * 目录条：显示当前 Git 面板指向哪个目录，并提供「选择目录 / 跟随会话」。
+ *
+ * 会话目录经常是「装了几个仓库的容器」，根目录没有 .git，Git 面板只会显示
+ * 「不是仓库」。这条目录条把「换一个目录看」变成一次点击。
+ *
+ * @param {{dir: string, source: string, onPick: () => void, onClear: () => void,
+ *   compact?: boolean}} props
+ */
+function DirPickerBar(props) {
+  const dir = props.dir || '';
+  const picked = props.source === 'picked';
+  return h('div', { className: 'dsh-push-npm-dirbar' + (props.compact ? ' dsh-push-npm-dirbar--compact' : '') },
+    h(Icon, { name: 'branch', size: 12 }),
+    dir === ''
+      ? h('span', { className: 'dsh-push-npm-dirbar-empty' }, t('gitDirNone'))
+      : h('span', { className: 'dsh-push-npm-dirbar-path', title: dir }, dir),
+    picked
+      ? h('span', { className: 'dsh-push-pill dsh-push-pill--muted' }, t('gitDirPicked'))
+      : null,
+    h('span', { className: 'dsh-push-page-spacer' }),
+    h(Btn, { mini: true, onClick: props.onPick },
+      picked || dir === '' ? t('gitDirPick') : t('gitDirChange')),
+    picked ? h(Btn, { mini: true, onClick: props.onClear }, t('gitDirReset')) : null);
+}
+
+/**
+ * Git 标签页使用的目录：默认跟随会话，选过之后以选中的为准。
+ * @param {object} ctx
+ * @param {string} scopeDir
+ * @returns {{dir: string, override: string, pick: () => Promise<string>,
+ *   clear: () => void, source: 'scope'|'picked'|'none'}}
+ */
+function useTabDir(ctx, scopeDir) {
+  const [own, setOwn] = useState(() => readViewPref('gitDir', ''));
+  const dir = own !== '' ? own : (scopeDir || '');
+  const source = own !== '' ? 'picked' : (scopeDir ? 'scope' : 'none');
+
+  const pick = async () => {
+    let chosen = null;
+    try {
+      const workspace = typeof ctx.get === 'function' ? ctx.get('uiWorkspace') : null;
+      if (workspace && typeof workspace.pickDirectory === 'function') {
+        chosen = await workspace.pickDirectory();
+      }
+    } catch { /* 用户取消或服务不可用 */ }
+    if (typeof chosen === 'string' && chosen !== '') {
+      setOwn(chosen);
+      writeViewPref('gitDir', chosen);
+      return chosen;
+    }
+    return '';
+  };
+
+  const clear = () => {
+    setOwn('');
+    writeViewPref('gitDir', '');
+  };
+
+  return { dir, override: own, pick, clear, source };
+}
+
 /* ───────────── npm 设置页：账号卡片 + 我的包 ───────────── */
 
 /**
@@ -8191,6 +9214,17 @@ function NpmDepsSection(props) {
               available: Boolean(npmLoggedIn()),
               reloadKey: npmReload,
             })));
+      }
+
+      if (platform === 'cloudflare') {
+        return h('div', { className: 'dsh-push-root dsh-push-page dsh-push-page--panel', style: densityStyle(density) },
+          h('div', { className: 'dsh-push-page-head' },
+            h(PlatformSwitcher, { value: platform, onChange: switchPlatform }),
+            h('span', { className: 'dsh-push-page-spacer' }),
+            h(Btn, { mini: true, onClick: () => setNpmReload((n) => n + 1), title: t('refresh') },
+              h(Icon, { name: 'refresh', size: 12 }))),
+          h('div', { className: 'dsh-push-page-body' },
+            h(CloudflarePanel, { ctx, reloadKey: npmReload })));
       }
 
       return h('div', { className: 'dsh-push-root dsh-push-page dsh-push-page--panel', style: densityStyle(density) },
@@ -10222,7 +11256,11 @@ function ReviewDialog(props) {
       // `repoRoot` is the selected Git repository when `cwd` is a workspace
       // container holding several; it is the path git commands must target,
       // while `cwd` alone would be the folder that merely contains them.
-      const cwd = (props.scope && (props.scope.repoRoot || props.scope.cwd)) || '';
+      const scopeDir = (props.scope && (props.scope.repoRoot || props.scope.cwd)) || '';
+      // 会话目录可能是「装了几个仓库的容器」，本身不是仓库。给它一个可覆盖的
+      // 目录选择：选过之后 Git 面板指向选中的目录，而不是干巴巴一句「不是仓库」。
+      const tabDir = useTabDir(ctx, scopeDir);
+      const cwd = tabDir.dir;
 
       const [status, setStatus] = useState(null);
       const [log, setLog] = useState(null);
@@ -10603,6 +11641,20 @@ function ReviewDialog(props) {
             h(NpmProjectPanel, { ctx, cwd })));
       }
 
+      if (platform === 'cloudflare') {
+        return h('div', { className: 'dsh-push-root dsh-push-tab', style: densityStyle(density) },
+          reviewDialog,
+          h('div', { className: 'dsh-push-tab-head' },
+            h('div', { className: 'dsh-push-tab-repo' },
+              h(PlatformSwitcher, { value: platform, onChange: switchPlatform }),
+              h('span', { className: 'dsh-push-page-spacer' }),
+              h(CloudflareAccountPicker, { ctx }),
+              h(Btn, { mini: true, onClick: () => refresh(false), title: t('refresh') },
+                h(Icon, { name: 'refresh', size: 12 })))),
+          h('div', { className: 'dsh-push-scroll' },
+            h(CloudflareWorkspaceTab, { ctx, scope: props.scope })));
+      }
+
       /* ── no workspace path: nothing can be asked of git without one ── */
       if (!cwd) {
         return h('div', { className: 'dsh-push-root dsh-push-tab', style: densityStyle(density) },
@@ -10627,11 +11679,20 @@ function ReviewDialog(props) {
              h(PlatformSwitcher, { value: platform, onChange: switchPlatform }),
               h('span', { className: 'dsh-push-tab-repo-name' }, t('tabTitle')))),
 
+          h('div', { className: 'dsh-push-tab-dirbar' },
+            h(DirPickerBar, {
+              dir: tabDir.dir,
+              source: tabDir.source,
+              onPick: async () => { await tabDir.pick(); refresh(false); },
+              onClear: () => { tabDir.clear(); refresh(false); },
+              compact: true,
+            })),
           h('div', { className: 'dsh-push-scroll' },
             h('div', { className: 'dsh-push-repoempty' },
               h('div', { className: 'dsh-push-repoempty-icon' }, h(Icon, { name: 'branch', size: 32 })),
               h('div', { className: 'dsh-push-repoempty-title' }, t('tabNotRepo')),
               h('div', { className: 'dsh-push-hint dsh-push-repoempty-path', title: resolved }, resolved),
+              h('div', { className: 'dsh-push-hint' }, t('tabNotRepoHint')),
 
               initOpen
                 ? h('div', { className: 'dsh-push-repoempty-form' },
@@ -10711,6 +11772,15 @@ function ReviewDialog(props) {
               : null,
             !cwd ? h('span', { className: 'dsh-push-error' }, t('tabNoCwd')) : null,
             error ? h('span', { className: 'dsh-push-error', title: error }, error) : null)),
+        /* ── 目录条：换一个目录看，或恢复跟随会话 ── */
+        h('div', { className: 'dsh-push-tab-dirbar' },
+          h(DirPickerBar, {
+            dir: tabDir.dir,
+            source: tabDir.source,
+            onPick: async () => { await tabDir.pick(); refresh(false); },
+            onClear: () => { tabDir.clear(); refresh(false); },
+            compact: true,
+          })),
         /* ── toolbar ── */
         /* ── 关联远端 / 更换远端 ── */
         remoteBar,

@@ -22,7 +22,7 @@ const check = (label, ok, detail) => checks.push({ label, ok: Boolean(ok), detai
 
 /* ---- 1. every client route is documented ---------------------------- */
 {
-  const PREFIX = /^\/(local|repos|push|review|accounts|state|settings|contributions|notifications|releases)\b/;
+  const PREFIX = /^\/(local|repos|push|review|accounts|state|settings|contributions|notifications|releases|cf)\b/;
   const paths = new Set(
     [...client.matchAll(/'(\/[a-z][a-zA-Z0-9/_?=&.-]*)'/g)]
       .map((m) => m[1].split('?')[0])
@@ -39,7 +39,11 @@ const check = (label, ok, detail) => checks.push({ label, ok: Boolean(ok), detai
   /* Only PLUGIN routes count. The document also quotes GitHub's own API
    * (`GET /user`, `POST /repos`) while explaining what the Host calls upstream;
    * those are not registered here and must not be reported as phantom. */
-  const GITHUB_API = new Set(['/user', '/repos', '/rate_limit', '/graphql', '/notifications']);
+  const GITHUB_API = new Set([
+    '/user', '/repos', '/rate_limit', '/graphql', '/notifications',
+    // Cloudflare 上游 API（不是本插件路由）：CONTRACT §6 解释鉴权时引用。
+    '/user/tokens/verify',
+  ]);
   const documented = new Set(
     [...contract.matchAll(/`(?:GET|POST|DELETE|PUT)\s+(\/[a-z][a-zA-Z0-9/_-]*)`/g)]
       .map((m) => m[1])

@@ -113,6 +113,42 @@ export function publicAccount(account) {
  * @param {object} raw
  * @returns {object|undefined}
  */
+/**
+ * 归一化一条 Cloudflare 账号。
+ *
+ * 支持两种凭据形态，`authKind` 区分：
+ *   - 'token'  —— API Token（cfut_ / cfat_ 或旧 40 位字母数字），只存 token
+ *   - 'global' —— Global API Key（cfk_ 或旧 37-45 位十六进制），存 email + token(=Key)
+ *
+ * 两种都必须填全才算有效；不完整的条目直接丢弃，避免留下「看起来存在但用不了」的账号。
+ *
+ * @param {object} raw
+ * @returns {object|undefined}
+ */
+function normalizeCloudflareAccount(raw) {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const authKind = raw.authKind === 'global' ? 'global' : 'token';
+  const token = typeof raw.token === 'string' ? raw.token.trim() : '';
+  const email = typeof raw.email === 'string' ? raw.email.trim() : '';
+  if (token === '') return undefined;
+  if (authKind === 'global' && email === '') return undefined;
+  const fallbackLogin = authKind === 'global' ? email : 'Cloudflare 账号';
+  const login = typeof raw.login === 'string' && raw.login.trim() !== ''
+    ? raw.login.trim()
+    : fallbackLogin;
+  return {
+    id: typeof raw.id === 'string' && raw.id !== '' ? raw.id : 'cf:' + login.toLowerCase(),
+    authKind,
+    login,
+    email,
+    token,
+    accountId: typeof raw.accountId === 'string' ? raw.accountId : '',
+    accountName: typeof raw.accountName === 'string' ? raw.accountName : '',
+    addedAt: typeof raw.addedAt === 'string' ? raw.addedAt : new Date(0).toISOString(),
+    lastUsedAt: typeof raw.lastUsedAt === 'string' ? raw.lastUsedAt : null,
+  };
+}
+
 function normalizeNpmAccount(raw) {
   if (!raw || typeof raw !== 'object') return undefined;
   const login = typeof raw.login === 'string' ? raw.login.trim() : '';
@@ -145,6 +181,10 @@ function emptyState() {
     // 端点和可用动作都不同，混在一张表里会让每个消费者都要判断 provider。
     npmAccounts: [],
     activeNpmAccountId: null,
+    // Cloudflare 模块：令牌是 Cloudflare API Token 或 Global API Key，
+    // 校验端点是 api.cloudflare.com，动作是 Pages/Workers/Zones 管理。
+    cloudflareAccounts: [],
+    activeCloudflareAccountId: null,
   };
 }
 
@@ -373,6 +413,19 @@ function normalizeState(raw) {
     ? activeNpm
     : (state.npmAccounts[0]?.id ?? null);
 
+  // Cloudflare 账号表，与 npm 表同样：各自归一化、各自记 active。
+  const cfSeen = new Set();
+  for (const entry of Array.isArray(raw.cloudflareAccounts) ? raw.cloudflareAccounts : []) {
+    const account = normalizeCloudflareAccount(entry);
+    if (!account || cfSeen.has(account.id)) continue;
+    cfSeen.add(account.id);
+    state.cloudflareAccounts.push(account);
+  }
+  const activeCf = typeof raw.activeCloudflareAccountId === 'string' ? raw.activeCloudflareAccountId : null;
+  state.activeCloudflareAccountId = activeCf !== null && state.cloudflareAccounts.some((a) => a.id === activeCf)
+    ? activeCf
+    : (state.cloudflareAccounts[0]?.id ?? null);
+
   const active = typeof raw.activeAccountId === 'string' ? raw.activeAccountId : null;
   state.activeAccountId = active !== null && state.accounts.some((a) => a.id === active)
     ? active
@@ -562,6 +615,9 @@ export class GithubLinkStore {
         // field missing from this list is silently DROPPED on every write.
         npmAccounts: (current.npmAccounts ?? []).map((account) => ({ ...account })),
         activeNpmAccountId: current.activeNpmAccountId,
+        // Cloudflare 账号表同理克隆：漏掉就会在每次写入时静默丢弃。
+        cloudflareAccounts: (current.cloudflareAccounts ?? []).map((account) => ({ ...account })),
+        activeCloudflareAccountId: current.activeCloudflareAccountId,
       };
       const result = await mutator(draft);
       await this.write(draft);
@@ -604,6 +660,7 @@ export class GithubLinkStore {
     return [
       ...state.accounts.map((account) => account.token),
       ...(state.npmAccounts ?? []).map((account) => account.token),
+      ...(state.cloudflareAccounts ?? []).map((account) => account.token),
     ].filter((token) => typeof token === 'string' && token !== '');
   }
 
@@ -698,6 +755,138 @@ export class GithubLinkStore {
     await this.mutate((state) => {
       const index = state.npmAccounts.findIndex((account) => account.id === id);
       if (index >= 0) state.npmAccounts[index].lastUsedAt = new Date().toISOString();
+      return state;
+    });
+  }
+
+  /* ---------------- Cloudflare 账号（第三张独立表） ---------------- */
+
+  /**
+   * Cloudflare 账号列表（不带令牌）。
+   * @returns {Promise<{accounts: object[], activeId: string|null}>}
+   */
+  async cloudflareAccounts() {
+    const state = await this.read();
+    return {
+      activeId: state.activeCloudflareAccountId,
+      accounts: state.cloudflareAccounts.map((account) => ({
+        id: account.id,
+        authKind: account.authKind,
+        login: account.login,
+        email: account.email,
+        accountId: account.accountId,
+        accountName: account.accountName,
+        addedAt: account.addedAt,
+        lastUsedAt: account.lastUsedAt,
+      })),
+    };
+  }
+
+  /**
+   * 当前 Cloudflare 账号（带令牌），没有则 undefined。
+   * @returns {Promise<object|undefined>}
+   */
+  async activeCloudflareAccount() {
+    const state = await this.read();
+    if (state.activeCloudflareAccountId === null) return undefined;
+    return state.cloudflareAccounts.find((account) => account.id === state.activeCloudflareAccountId);
+  }
+
+  /**
+   * 保存（或更新）一条 Cloudflare 账号，并把它设为当前。
+   * @param {{authKind?: string, login?: string, email?: string, token: string,
+   *   accountId?: string, accountName?: string}} input
+   * @returns {Promise<object>} 不含令牌的账号
+   */
+  async saveCloudflareAccount(input) {
+    const account = normalizeCloudflareAccount({
+      ...input,
+      addedAt: new Date().toISOString(),
+    });
+    if (!account) throw new Error('Cloudflare 账号缺少令牌');
+    await this.mutate((state) => {
+      const index = state.cloudflareAccounts.findIndex((row) => row.id === account.id);
+      if (index >= 0) {
+        state.cloudflareAccounts[index] = { ...state.cloudflareAccounts[index], ...account };
+      } else {
+        state.cloudflareAccounts = [...state.cloudflareAccounts, account];
+      }
+      state.activeCloudflareAccountId = account.id;
+      return state;
+    });
+    return {
+      id: account.id,
+      authKind: account.authKind,
+      login: account.login,
+      email: account.email,
+      accountId: account.accountId,
+      accountName: account.accountName,
+    };
+  }
+
+  /**
+   * 删除一条 Cloudflare 账号；删掉当前账号时自动切到剩下的第一条。
+   * @param {string} id
+   * @returns {Promise<boolean>}
+   */
+  async deleteCloudflareAccount(id) {
+    return this.mutate((state) => {
+      const before = state.cloudflareAccounts.length;
+      state.cloudflareAccounts = state.cloudflareAccounts.filter((account) => account.id !== id);
+      if (state.cloudflareAccounts.length === before) return false;
+      if (state.activeCloudflareAccountId === id) {
+        state.activeCloudflareAccountId = state.cloudflareAccounts[0]?.id ?? null;
+      }
+      return true;
+    });
+  }
+
+  /**
+   * 切换当前 Cloudflare 账号。
+   * @param {string} id
+   * @returns {Promise<boolean>}
+   */
+  async setActiveCloudflareAccount(id) {
+    return this.mutate((state) => {
+      if (!state.cloudflareAccounts.some((account) => account.id === id)) return false;
+      state.activeCloudflareAccountId = id;
+      return true;
+    });
+  }
+
+  /**
+   * 更新一条 Cloudflare 账号的 accountId/accountName（登录后选了账户）。
+   * @param {string} id
+   * @param {{accountId?: string, accountName?: string}} patch
+   * @returns {Promise<object>} 不含令牌的账号
+   */
+  async updateCloudflareAccount(id, patch) {
+    return this.mutate((state) => {
+      const index = state.cloudflareAccounts.findIndex((account) => account.id === id);
+      if (index < 0) throw new Error('找不到这个 Cloudflare 账号');
+      if (typeof patch.accountId === 'string') state.cloudflareAccounts[index].accountId = patch.accountId;
+      if (typeof patch.accountName === 'string') state.cloudflareAccounts[index].accountName = patch.accountName;
+      const account = state.cloudflareAccounts[index];
+      return {
+        id: account.id,
+        authKind: account.authKind,
+        login: account.login,
+        email: account.email,
+        accountId: account.accountId,
+        accountName: account.accountName,
+      };
+    });
+  }
+
+  /**
+   * 记录一次成功使用。
+   * @param {string} id
+   * @returns {Promise<void>}
+   */
+  async touchCloudflareAccount(id) {
+    await this.mutate((state) => {
+      const index = state.cloudflareAccounts.findIndex((account) => account.id === id);
+      if (index >= 0) state.cloudflareAccounts[index].lastUsedAt = new Date().toISOString();
       return state;
     });
   }

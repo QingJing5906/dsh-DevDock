@@ -56,7 +56,15 @@ const check = (label, ok, detail) => checks.push({ label, ok: Boolean(ok), detai
   const declared = enumMatch
     ? enumMatch[1].split(',').map((s) => s.trim().replace(/^'|'$/g, '')).filter(Boolean)
     : [];
-  const handled = [...host.matchAll(/case '([a-z_]+)': \{/g)].map((m) => m[1]);
+  // Scope the handled-actions scan to the github_link tool's OWN method body:
+  // cloudflareToolCall adds a second set of case arms, and mixing the two would
+  // falsely report every Cloudflare action as undeclared in github_link's enum.
+  const toolCallStart = host.indexOf('async toolCall(args');
+  const toolCallEnd = host.indexOf('async cloudflareToolCall', toolCallStart);
+  const toolCallBody = toolCallEnd > toolCallStart
+    ? host.slice(toolCallStart, toolCallEnd)
+    : host.slice(toolCallStart);
+  const handled = [...toolCallBody.matchAll(/case '([a-z_]+)': \{/g)].map((m) => m[1]);
   const missing = handled.filter((name) => !declared.includes(name));
   check('every handled action is declared in the enum', missing.length === 0,
     missing.length ? `undeclared: ${missing.join(', ')}` : `${declared.length} actions`);

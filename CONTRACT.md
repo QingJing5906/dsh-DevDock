@@ -517,3 +517,123 @@ GitHub 面板只关心 git 改动，传 `includePack: false`。
 响应与 `/review/run` 同形，另加 `scope: "project"`、`skipped`（被跳过的
 来源与原因）与 `pack`（包体积信息）。
 
+## 6. Cloudflare（DevDock 套件第三平台）
+
+复用 §0 的统一信封与 CSRF 约定，路由前缀仍是 `/api/push`。Cloudflare 侧
+使用 API v4（`https://api.cloudflare.com/client/v4`），凭据只进请求头，
+绝不进 URL / argv / 日志 / 响应。错误码复用 §0 词汇（`NO_ACCOUNT` /
+`UNAUTHORIZED` / `NOT_FOUND` / `RATE_LIMITED` / `BAD_REQUEST` / `NETWORK` /
+`INTERNAL`）；Cloudflare 的 `{success:false, errors:[{code,message}]}` 被翻译成
+同一套错误，权限不足（9109 等）时给出缺哪个 Permission Group 的中文提示。
+
+### 凭据形态
+
+Cloudflare 有两代凭据格式，都必须支持：
+
+| 类型 | 新格式（2026 起） | 旧格式 | 请求头 |
+|---|---|---|---|
+| Global API Key | `cfk_` + 40 字符 + checksum | 37–45 位小写十六进制 | `X-Auth-Email` + `X-Auth-Key` |
+| 用户 API Token | `cfut_` + 40 + checksum | 40 位字母数字 | `Authorization: Bearer` |
+| 账户 API Token | `cfat_` + 40 + checksum | 40 位字母数字 | `Authorization: Bearer` |
+
+`globalKeyShape()` 做形态判定；把 API Token 填进 Global Key 位置、或反过来，
+在发请求前就被拦下并提示切换登录方式。
+
+### 账号
+
+账号对象 `CloudflareAccount`：
+```ts
+{
+  id: string,            // 本地稳定 id
+  authKind: 'token' | 'global',
+  login: string,         // 标签（Global Key 用邮箱）
+  email: string,         // Global Key 的账户邮箱；Token 模式为空
+  accountId: string,     // 选中的 Cloudflare account id（可空）
+  accountName: string,
+  addedAt: string,
+  lastUsedAt: string | null
+}
+```
+
+- `GET /cf/accounts` → `{ accounts: CloudflareAccount[], activeId: string | null }`
+- `POST /cf/account` body `{ token, label? }` **或** `{ email, key, label? }` → 校验后存储（同一 login 覆盖）。
+  - API Token 走 `GET /user/tokens/verify`；
+  - Global Key 走 `GET /user`（同时取回账户邮箱）。
+- `POST /cf/account/remove` body `{ id }` → `{ removed: true }`
+- `POST /cf/account/active` body `{ id }` → `{ activeId }`
+- `POST /cf/account/select` body `{ accountId, accountName? }` → 选 account
+- `GET /cf/accounts/list` → `{ items: {id,name,createdOn}[], activeAccountId }`
+
+### 概览
+
+- `GET /cf/overview` →
+```ts
+{
+  accountId: string, accountName: string,
+  pages:   { count: number, items: PagesProject[] },
+  workers: { count: number, items: Worker[] },
+  zones:   { count: number, items: Zone[] },
+  warnings: string[]
+}
+```
+  任一子项失败不整体失败：该子项空 + `warnings` 写中文原因。
+
+### Pages
+
+`PagesProject = { name, subdomain, domains[], sourceType, repoOwner, repoName,
+productionBranch, latestUrl, createdOn }`
+
+- `GET /cf/projects` → `{ items: PagesProject[], accountId }`
+- `POST /cf/projects/create` body `{ name, productionBranch? }` → `{ project }`
+- `POST /cf/projects/delete` body `{ name, confirm }` — 危险操作，需 `confirm:true`（否则 `CONFLICT`）。
+
+### Workers
+
+`Worker = { id, name, modifiedOn, createdOn, usageModel }`
+
+- `GET /cf/workers` → `{ items: Worker[], accountId }`
+- `POST /cf/workers/delete` body `{ name, confirm }` — 危险操作，需 `confirm:true`
+- `GET /cf/workers/subdomain?name=` → `{ name, url }`（workers.dev 子域）
+
+### Zones
+
+`Zone = { id, name, status }`
+
+- `GET /cf/zones` → `{ items: Zone[], accountId }`
+
+### 部署与审查
+
+- `GET /cf/detect?path=` → `{ kind: { dir, type: 'pages'|'worker' } | null }`
+  探测规则：有 `wrangler.toml/jsonc/json` → worker；有 `dist/build/out/
+  .vercel/output/static/public` 下的 `index.html`（或根 `index.html`）→ pages。
+
+- `POST /cf/deploy` body `{ path, kind?, project?, name?, branch?, environment? }`
+  - `kind` 省略时自动探测。
+  - Pages：`project` 必填；Direct Upload 上传产物目录，返回
+    `{ kind:'pages', project, deployment:{id,url,environment}, dashUrl }`。
+  - Worker：`name` 必填；module 上传，返回 `{ kind:'worker', name, url, dashUrl }`。
+  - 文件由 Host 读入内存上传，不 shell、不 wrangler、不落盘凭据。
+
+- `POST /cf/review` body `{ path, kind?, presetIds?, customPrompt?, provider?,
+  model?, reasoningEffort? }` → 复用 review 引擎，审查「即将上传的文件」。
+  规则扫描始终执行，额外把产物里的 `.env*` 判为 blocker；模型审查可选、
+  降级到规则结果。返回 `scope:'cloudflare'` 的 findings。
+
+### 文件筛选
+
+固定跳过 `node_modules` / `.git` / `.cache` / `.wrangler` 目录，以及
+`.env*`、`.DS_Store`、`Thumbs.db`、`*.map`、`*.log`。单文件上限 25 MiB，
+单次部署上限 2000 文件 / 200 MiB 总量，超出给中文提示。
+
+### Agent 工具 `cloudflare`
+
+`action` ∈ `{ accounts, overview, projects, workers, zones, detect, deploy, review }`。
+每个 action 委托给上述同一批 service 方法（one operation, two callers）。
+删除类操作**不**暴露为 agent 动作，只走 UI 确认。
+
+### 深度链接
+
+复杂操作（DNS、防火墙、KV、Cron 等）不重做 UI，提供
+`https://dash.cloudflare.com/{accountId}/<resource>` 精确链接。控制台有
+`X-Frame-Options` 且要求登录态，本插件**不内嵌**网页端。
+

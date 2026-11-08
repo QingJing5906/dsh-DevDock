@@ -117,7 +117,8 @@ function render(node, depth, out) {
     }
     return;
   }
-  if (node.props && typeof node.props.className === 'string' && node.props.className.includes('dsh-push-npm-mark')) {
+  // npm 标记现在是内嵌 PNG 的 <img alt="npm">，不再有专用 className。
+  if (node.props && node.props.alt === 'npm') {
     out.sawNpmMark = true;
   }
   for (const c of node.children || []) render(c, depth + 1, out);

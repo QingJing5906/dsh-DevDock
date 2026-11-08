@@ -6,6 +6,7 @@
 [![DSH](https://img.shields.io/badge/DSH-plugin-4c6ef5.svg)](https://github.com/deepseek-ai)
 [![npm](https://img.shields.io/badge/npm-dsh--devdock-cb3837.svg)](https://www.npmjs.com/package/dsh-devdock)
 [![node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](https://nodejs.org)
+[![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/QingJing5906/badge.svg)](https://hub.xerj.org/contributors/QingJing5906)
 
 ---
 
@@ -19,17 +20,17 @@
 |---|---|---|
 | **GitHub / Git** | ✅ 已发布 | 多账号、仓库浏览与管理、工作区推送/撤回、版本树、推送前 Agent 审查 |
 | **npm** | ✅ 已发布 | 多账号、包的列表/卡片视图、打包审查、发布前审查、发布与发布前自检 |
-| **Cloudflare** | 🔜 规划中 | 仪表板、Workers、Pages |
+| **Cloudflare** | ✅ 已发布 | API Token / Global API Key 登录、项目概览、Pages/Workers/Zones 仪表盘、一键部署静态站点或 Worker、部署前审查 |
 
-> 当前仓库承载已发布的两个模块（GitHub / Git 与 npm）。后续模块落地时会改成 `packages/` 单仓多包结构，**仓库地址与 star 不变**。
+> 当前仓库承载已发布的三个模块（GitHub / Git、npm 与 Cloudflare）。后续模块落地时会按需演进为 `packages/` 单仓多包结构，**仓库地址与 star 不变**。
 
 ---
 
 ## 项目简介
 
-`dsh-devdock` 是 DevDock 套件。它把「看仓库、切账号、提交、推送、撤回」这些每天都要做的事收进 Harness 一个面板里，并把**推送前审查**交给模型——让即将离开本机的内容先被检查一遍。npm 侧则覆盖「找包、看包、打包、发布前审查、发布」这一整条链路。
+`dsh-devdock` 是 DevDock 套件。它把「看仓库、切账号、提交、推送、撤回」这些每天都要做的事收进 Harness 一个面板里，并把**推送前审查**交给模型——让即将离开本机的内容先被检查一遍。npm 侧覆盖「找包、看包、打包、发布前审查、发布」这一整条链路；Cloudflare 侧覆盖「登录、概览、部署 Pages/Worker、部署前审查」。
 
-它由两半组成：Host 侧提供一套完整的 GitHub REST 与 Git 命令封装（含令牌安全注入），Client 侧提供设置页、左侧仓库面板和工作区侧边栏。两侧共享同一套服务方法，所以**你在界面上做的操作，和智能体通过工具做的操作，行为完全一致**。
+它由两半组成：Host 侧提供一套完整的 GitHub REST 与 Git 命令封装（含令牌安全注入）、npm registry 客户端与 Cloudflare API v4 客户端，Client 侧提供设置页、左侧仓库面板和工作区侧边栏。两侧共享同一套服务方法，所以**你在界面上做的操作，和智能体通过工具做的操作，行为完全一致**。
 
 **设计取向**：界面克制、信息密度高、贴近原生宿主风格。没有渐变、没有大圆角卡片流、没有装饰性动效。
 
@@ -103,6 +104,35 @@ create_repo · release · review
 ```
 
 `push` 和 `release` 都可用 `owner` + `repo` 指定目标，因此智能体可以直接「建仓库 → 推送 → 打标签发布」而无需人工配置远端。
+
+---
+
+## Cloudflare 模块 · 功能
+
+Cloudflare 是套件的第三平台，交互逻辑、界面结构、信息密度、错误码词汇都与
+GitHub / npm 趋同（三个入口共享同一套 `PlatformSwitcher`）。
+
+| 能力 | 说明 |
+|---|---|
+| **两种登录方式** | Global API Key（`cfk_` 或旧十六进制，邮箱 + Key，全权限免勾选）或 API Token（`cfut_` / `cfat_`，可细粒度授权） |
+| **项目概览** | 设置页账号卡下方显示 Pages / Workers / Zones 三格计数，切账号即刷新 |
+| **账户级仪表盘** | 左栏列出 Pages 项目、Workers、域名，每行可「在控制台打开」精确资源页 |
+| **项目级部署** | 工作区标签页自动探测目录类型（`wrangler.toml` → Worker；`dist/build/index.html` → Pages），一键部署并回显访问地址 |
+| **部署前审查** | 复用推送前审查引擎，扫出把 `.env*`/token 打进静态产物的事故 |
+| **深度链接** | 复杂操作（DNS、KV、防火墙、Cron 等）不重做 UI，跳控制台对应页 |
+
+> Cloudflare 控制台有 `X-Frame-Options` 且要求登录态，本模块**不内嵌**网页端：
+> 高频操作（列表 / 部署 / 删除 / 状态）用 REST API 在面板内重做，低频复杂操作
+> 提供精确深度链接。
+
+### 智能体工具 `cloudflare`
+
+```text
+accounts · overview · projects · workers · zones · detect · deploy · review
+```
+
+`deploy` 自动探测 Pages / Worker 类型，与界面走同一套服务方法；删除类操作
+不暴露给智能体，只走界面二次确认。
 
 ---
 
