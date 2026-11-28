@@ -566,17 +566,6 @@ Cloudflare 有两代凭据格式，都必须支持：
 
 ### 概览
 
-- `GET /cf/overview` →
-```ts
-{
-  accountId: string, accountName: string,
-  pages:   { count: number, items: PagesProject[] },
-  workers: { count: number, items: Worker[] },
-  zones:   { count: number, items: Zone[] },
-  warnings: string[]
-}
-```
-  任一子项失败不整体失败：该子项空 + `warnings` 写中文原因。
 
 ### Pages
 
@@ -624,6 +613,52 @@ productionBranch, latestUrl, createdOn }`
 固定跳过 `node_modules` / `.git` / `.cache` / `.wrangler` 目录，以及
 `.env*`、`.DS_Store`、`Thumbs.db`、`*.map`、`*.log`。单文件上限 25 MiB，
 单次部署上限 2000 文件 / 200 MiB 总量，超出给中文提示。
+
+### 域名与 DNS
+
+- `GET /cf/zones/detail?zoneId=` → `{ zone: ZoneDetail, accountId }`
+  `ZoneDetail = { id, name, status, paused, type, plan, nameServers[], createdOn, modifiedOn, developmentMode, ssl }`
+- `GET /cf/dns?zoneId=&type=&name=` → `{ items: DnsRecord[], total, types }`
+  `DnsRecord = { id, type, name, content, proxied, ttl, priority, locked, createdOn, modifiedOn }`
+- `POST /cf/dns/create` body `{ zoneId, type, name, content, ttl?, proxied?, priority? }` → `{ record }`
+- `POST /cf/dns/update` body `{ zoneId, recordId, ...patch }` → `{ record }`
+- `POST /cf/dns/delete` body `{ zoneId, recordId, confirm }` — 需 `confirm:true`（否则 `CONFLICT`）
+- `POST /cf/zones/purge` body `{ zoneId }` → `{ purged: true }`
+- `POST /cf/zones/development` body `{ zoneId, enabled }` → `{ developmentMode }`
+
+### 部署历史与回滚
+
+- `GET /cf/projects/deployments?name=` → `{ items: DeploymentDetail[], project }`
+  `DeploymentDetail = { id, shortId, environment, url, isSkipped, createdOn, modifiedOn,
+  branch, commitHash, commitMessage, stages: {name, status, startedOn, endedOn}[] }`
+- `POST /cf/projects/rollback` body `{ name, deploymentId }` → `{ deployment }`
+- `POST /cf/projects/deployments/delete` body `{ name, deploymentId, confirm }` — 需 `confirm:true`
+
+### 环境变量
+
+- `GET /cf/projects/env?name=` → `{ production: {key, type}[], preview: {key, type}[] }`
+  值被 Cloudflare 隐藏，只回键名与类型。
+- `POST /cf/projects/env` body `{ name, vars: Record<string, {value, type?}> }` → `{ saved }`
+
+### Worker 路由与详情
+
+- `GET /cf/routes` → `{ items: {id, pattern, script}[], accountId }`
+- `POST /cf/routes/create` body `{ script, pattern, zoneId? }` → `{ route }`
+- `POST /cf/routes/delete` body `{ routeId, confirm }` — 需 `confirm:true`
+
+### Worker 项目初始化
+
+- `POST /cf/worker/init` body `{ path, name? }` → `{ created: string[], skipped: string[], name }`
+  在目录里生成 `wrangler.toml` 与 `src/index.js`；已存在的文件不覆盖，记入 `skipped`。
+
+### 用量与仪表盘
+
+- `GET /cf/usage` → `{ unavailable: false, workers: {requests, errors, subrequests},
+  pagesFunctions: {requests, errors} }`，或 `{ unavailable: true, reason, message }`
+  （缺 Analytics 权限时不报错，界面隐藏该块）。
+- `GET /cf/dashboard` → `{ accountId, accountName, counts: {pages, workers, zones, routes},
+  zones: {active, pending, items[]}, projects[], workers[], recentDeployments[], routes[],
+  warnings[] }`
 
 ### Agent 工具 `cloudflare`
 

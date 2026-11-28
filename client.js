@@ -700,6 +700,73 @@ window.__ModuleLoader__.load({
         cfNeedWorker: '请填写 Worker 名',
         cfSource: '关联仓库',
         cfBranch: '分支',
+        cfOverviewRoutes: '路由',
+        cfEnvTitle: '环境变量',
+        cfEnvAdd: '添加',
+        cfEnvKey: '键名（如 API_KEY）',
+        cfEnvValue: '值',
+        cfEnvSecret: '作为密钥保存',
+        cfEnvPlain: '普通',
+        cfEnvEmpty: '还没有环境变量',
+        cfEnvSaved: '环境变量已保存',
+        cfSave: '保存',
+        cfEdit: '编辑',
+        cfDnsEdit: '编辑 DNS 记录',
+        cfDnsNew: '新增 DNS 记录',
+        cfDnsUpdated: 'DNS 记录已更新',
+        cfDeployments: '部署历史',
+        cfNoDeployments: '还没有部署记录',
+        cfZoneStatus: '域名状态',
+        cfZonePendingCount: '{n} 个待生效',
+        cfRecentDeployments: '最近部署',
+        cfDeploySkipped: '跳过',
+        cfDeployOk: '成功',
+        cfUsageTitle: '用量',
+        cfUsageHint: '近 24 小时',
+        cfUsageWorkerRequests: 'Worker 请求',
+        cfUsageWorkerErrors: 'Worker 错误',
+        cfUsagePagesRequests: 'Pages 函数',
+        cfPartialWarn: '部分信息未读取',
+        cfPanelTitle: 'Cloudflare 资源',
+        cfRoutesTitle: '路由',
+        cfAddRoute: '新增路由',
+        cfRouteScript: 'Worker 名',
+        cfRoutePattern: '路由 pattern（如 example.com/*）',
+        cfNoRoutes: '还没有 Worker 路由',
+        cfRouteAdded: '路由已新增',
+        cfZoneActions: '域名操作',
+        cfPurgeCache: '清缓存',
+        cfDevModeOnShort: '开发模式：开',
+        cfDevModeOffShort: '开发模式：关',
+        cfDevModeOn: '开发模式已开启',
+        cfDevModeOff: '开发模式已关闭',
+        cfCachePurged: '缓存已清除',
+        cfAddDns: '新增 DNS',
+        cfDnsName: '记录名（@ 或子域）',
+        cfDnsContent: '内容（IP / 目标 / 文本）',
+        cfDnsProxied: '走 Cloudflare 代理',
+        cfDnsAdded: 'DNS 记录已新增',
+        cfDnsDeleted: 'DNS 记录已删除',
+        cfNoDns: '这个域名没有 DNS 记录',
+        cfProxied: '已代理',
+        cfExpand: '展开部署历史',
+        cfExpandDns: '展开 DNS 记录',
+        cfCollapse: '收起',
+        cfRollback: '回滚',
+        cfRolledBack: '已回滚到该部署',
+        cfCreated: '已创建',
+        cfDeleted: '已删除',
+        cfNoDeployment: '还没有部署',
+        cfCreateWorker: '新建 Worker 项目',
+        cfNothingToDo: '文件已存在，未做改动',
+        cfCreateWorkerHint: '在当前目录生成 wrangler.toml 与入口文件，之后可直接部署。',
+        cfWorkerNameLabel: 'Worker 名',
+        cfWorkerInit: '生成项目文件',
+        cfWorkerInited: '已生成 Worker 项目文件',
+        cfLinkWorker: '关联 Worker',
+        cfNotAProject: '当前目录不是 Pages 静态产物，也不是 Worker 项目',
+        cfNotAProjectHint: '可以在下面新建一个 Worker 项目，或先构建前端产物再部署。',
+
         gitDirPick: '选择目录',
         gitDirChange: '更换目录',
         gitDirReset: '跟随会话',
@@ -1345,6 +1412,73 @@ window.__ModuleLoader__.load({
         cfNeedWorker: 'Enter a Worker name',
         cfSource: 'Linked repo',
         cfBranch: 'Branch',
+        cfOverviewRoutes: 'Routes',
+        cfEnvTitle: 'Environment variables',
+        cfEnvAdd: 'Add',
+        cfEnvKey: 'Key (e.g. API_KEY)',
+        cfEnvValue: 'Value',
+        cfEnvSecret: 'Store as secret',
+        cfEnvPlain: 'plain',
+        cfEnvEmpty: 'No environment variables yet',
+        cfEnvSaved: 'Environment variable saved',
+        cfSave: 'Save',
+        cfEdit: 'Edit',
+        cfDnsEdit: 'Edit DNS record',
+        cfDnsNew: 'New DNS record',
+        cfDnsUpdated: 'DNS record updated',
+        cfDeployments: 'Deployments',
+        cfNoDeployments: 'No deployments yet',
+        cfZoneStatus: 'Zone status',
+        cfZonePendingCount: '{n} pending',
+        cfRecentDeployments: 'Recent deployments',
+        cfDeploySkipped: 'skipped',
+        cfDeployOk: 'ok',
+        cfUsageTitle: 'Usage',
+        cfUsageHint: 'last 24h',
+        cfUsageWorkerRequests: 'Worker requests',
+        cfUsageWorkerErrors: 'Worker errors',
+        cfUsagePagesRequests: 'Pages functions',
+        cfPartialWarn: 'Some data unavailable',
+        cfPanelTitle: 'Cloudflare resources',
+        cfRoutesTitle: 'Routes',
+        cfAddRoute: 'Add route',
+        cfRouteScript: 'Worker name',
+        cfRoutePattern: 'Route pattern (e.g. example.com/*)',
+        cfNoRoutes: 'No worker routes yet',
+        cfRouteAdded: 'Route added',
+        cfZoneActions: 'Zone actions',
+        cfPurgeCache: 'Purge cache',
+        cfDevModeOnShort: 'Dev mode: on',
+        cfDevModeOffShort: 'Dev mode: off',
+        cfDevModeOn: 'Development mode enabled',
+        cfDevModeOff: 'Development mode disabled',
+        cfCachePurged: 'Cache purged',
+        cfAddDns: 'Add DNS',
+        cfDnsName: 'Name (@ or subdomain)',
+        cfDnsContent: 'Content (IP / target / text)',
+        cfDnsProxied: 'Proxy through Cloudflare',
+        cfDnsAdded: 'DNS record added',
+        cfDnsDeleted: 'DNS record deleted',
+        cfNoDns: 'This zone has no DNS records',
+        cfProxied: 'proxied',
+        cfExpand: 'Expand deployments',
+        cfExpandDns: 'Expand DNS records',
+        cfCollapse: 'Collapse',
+        cfRollback: 'Rollback',
+        cfRolledBack: 'Rolled back to that deployment',
+        cfCreated: 'Created',
+        cfDeleted: 'Deleted',
+        cfNoDeployment: 'No deployment yet',
+        cfCreateWorker: 'Create Worker project',
+        cfNothingToDo: 'Files already exist, nothing changed',
+        cfCreateWorkerHint: 'Generate wrangler.toml and an entry file here, then deploy directly.',
+        cfWorkerNameLabel: 'Worker name',
+        cfWorkerInit: 'Generate project files',
+        cfWorkerInited: 'Worker project files created',
+        cfLinkWorker: 'Link Worker',
+        cfNotAProject: 'This folder is neither a Pages build nor a Worker project',
+        cfNotAProjectHint: 'Create a Worker project below, or build your frontend output first.',
+
         gitDirPick: 'Choose folder',
         gitDirChange: 'Change folder',
         gitDirReset: 'Follow session',
@@ -1512,6 +1646,20 @@ window.__ModuleLoader__.load({
       return new Date(then).toLocaleDateString();
     }
 
+    /**
+     * 复制到剪贴板，返回是否成功。
+     *
+     * 两条路径：`navigator.clipboard` 优先（仅安全上下文有），失败或不存在时
+     * 退回 `textarea + execCommand`。**必须返回布尔值**——调用方拿它决定
+     * 提示「已复制」还是「复制失败」，返回 undefined 会让每次复制都报失败。
+     *
+     * 注意：整个客户端是一个作用域，这里不能有同名的第二份定义——函数声明
+     * 会整体提升，后定义的那份会静默覆盖这一份。`verify-client-fragments`
+     * 里有专门的重名检查。
+     *
+     * @param {string} text
+     * @returns {Promise<boolean>} 是否复制成功
+     */
     async function copyText(text) {
       try {
         if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
@@ -1519,9 +1667,23 @@ window.__ModuleLoader__.load({
           return true;
         }
       } catch (err) {
-        /* falls through to the failure return */
+        /* 落到下面的兜底路径 */
       }
-      return false;
+      // 非安全上下文（或宿主禁了剪贴板 API）时的兜底：老办法仍然可用。
+      try {
+        if (typeof document === 'undefined') return false;
+        const area = document.createElement('textarea');
+        area.value = String(text);
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        const done = document.execCommand('copy');
+        area.remove();
+        return Boolean(done);
+      } catch (err) {
+        return false;
+      }
     }
 
     /**
@@ -2658,6 +2820,66 @@ window.__ModuleLoader__.load({
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dsh-push-cf-deploy-url a:hover { text-decoration: underline; }
 .dsh-push-cf-review { display: flex; flex-direction: column; gap: 8px; }
+
+/* 设置页信息面板：多卡布局 */
+.dsh-push-cf-dashboard { display: flex; flex-direction: column; gap: 10px; padding: 2px 0; }
+.dsh-push-cf-stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.dsh-push-cf-stat { display: flex; flex-direction: column; gap: 2px; align-items: flex-start;
+  padding: 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
+  background: var(--dsw-alias-bg-subtle); cursor: pointer; text-align: left; }
+.dsh-push-cf-stat:hover { border-color: var(--dsw-alias-brand-primary); }
+.dsh-push-cf-stat-value { font-size: 18px; font-weight: 700;
+  color: var(--dsw-alias-label-primary); font-variant-numeric: tabular-nums; }
+.dsh-push-cf-stat-label { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.dsh-push-cf-mini { display: flex; flex-direction: column; gap: 4px;
+  padding-top: 6px; border-top: 1px solid var(--dsw-alias-border-l1); }
+.dsh-push-cf-mini-head { display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; font-size: 11px; font-weight: 600;
+  color: var(--dsw-alias-label-secondary); text-transform: uppercase;
+  letter-spacing: 0.04em; }
+.dsh-push-cf-zone-list, .dsh-push-cf-deploy-list { display: flex; flex-direction: column; gap: 3px; }
+.dsh-push-cf-zone-row, .dsh-push-cf-deploy-row { display: flex; align-items: center; gap: 8px;
+  font-size: 11px; padding: 2px 0; min-width: 0; }
+.dsh-push-cf-zone-row > .dsh-push-mono, .dsh-push-cf-deploy-row > .dsh-push-mono {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-push-cf-usage-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dsh-push-cf-usage-cell { display: flex; flex-direction: column; gap: 1px; }
+.dsh-push-cf-usage-value { font-size: 15px; font-weight: 700;
+  color: var(--dsw-alias-label-primary); font-variant-numeric: tabular-nums; }
+.dsh-push-cf-usage-label { font-size: 10px; color: var(--dsw-alias-label-secondary); }
+.dsh-push-cf-warn { font-size: 10px; opacity: .75; }
+/* 左栏面板：可展开的资源项 */
+.dsh-push-cf-item { display: flex; flex-direction: column; }
+.dsh-push-cf-expand { display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; flex: none; padding: 0; border: 0; cursor: pointer;
+  background: transparent; color: var(--dsw-alias-label-secondary); }
+.dsh-push-cf-expand:hover { color: var(--dsw-alias-label-primary); }
+.dsh-push-cf-sub { display: flex; flex-direction: column; gap: 5px;
+  padding: 5px 0 8px 22px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.dsh-push-cf-sub-head { display: flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.dsh-push-cf-sub-head > span:first-child { flex: 1 1 auto; }
+.dsh-push-cf-dnslist { display: flex; flex-direction: column; gap: 2px; }
+.dsh-push-cf-dnsrow { display: flex; align-items: center; gap: 6px; font-size: 11px;
+  padding: 2px 0; min-width: 0; }
+.dsh-push-cf-dnsrow > .dsh-push-mono { overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; max-width: 38%; }
+.dsh-push-cf-dnsrow > .dsh-push-hint { overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; max-width: 40%; }
+.dsh-push-cf-dnsform { gap: 5px; padding: 6px 0; }
+.dsh-push-cf-check { display: inline-flex; align-items: center; gap: 4px; font-size: 11px;
+  color: var(--dsw-alias-label-secondary); }
+.dsh-push-cf-actions { padding: 4px 0 6px; }
+.dsh-push-cf-notice { color: var(--dsw-alias-state-success-primary); }
+.dsh-push-cf-empty-state { display: flex; flex-direction: column; gap: 3px;
+  padding: 6px 0; }
+.dsh-push-cf-envhead { margin-top: 6px; }
+.dsh-push-cf-envform { gap: 5px; padding: 6px 0; }
+.dsh-push-cf-envlist { display: flex; flex-direction: column; gap: 2px; }
+.dsh-push-cf-envrow { display: flex; align-items: center; gap: 6px; font-size: 11px;
+  padding: 2px 0; min-width: 0; }
+.dsh-push-cf-envrow > .dsh-push-mono { overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
 .dsh-push-linklike { background: none; border: none; padding: 0; cursor: pointer;
   color: var(--dsw-alias-brand-primary); font-size: 11px; }
 .dsh-push-linklike:hover { text-decoration: underline; }
@@ -7776,6 +7998,16 @@ function NpmProjectPanel(props) {
 
 /* ───────────── Cloudflare 模块：账号卡片 + 概览 ───────────── */
 
+/** 大数字缩写：1234 -> 1.2k，1234567 -> 1.2M。 */
+function formatCount(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v) || v < 0) return '—';
+  if (v < 1000) return String(v);
+  if (v < 1e6) return (v / 1000).toFixed(v < 1e4 ? 1 : 0) + 'k';
+  if (v < 1e9) return (v / 1e6).toFixed(1) + 'M';
+  return (v / 1e9).toFixed(1) + 'B';
+}
+
 /** 由 CloudflareAccountCards 等刷新。 */
 const cloudflareAccountCache = [];
 
@@ -7957,13 +8189,21 @@ function CloudflareAccountCards(props) {
 }
 
 /**
- * 设置页的项目概览卡：Pages / Workers / Zones 三格计数。
+ * 设置页的 Cloudflare 信息面板。
+ *
+ * 不是一个孤零零的计数条：把「有多少资源 / 域名状态 / 最近部署 / 用量」
+ * 全部平铺出来，用户不用切到左栏就能判断账号是否健康、最近有没有上线。
+ *
+ * 数据来自 `GET /cf/dashboard`（聚合）+ `GET /cf/usage`（用量，可降级）。
+ *
  * @param {{ctx: object, reloadKey?: number}} props
  */
 function CloudflareOverviewCard(props) {
   const ctx = props.ctx;
   const [data, setData] = useState(null);
+  const [usage, setUsage] = useState(null);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const aliveRef = useRef(true);
 
   useEffect(() => {
@@ -7974,33 +8214,128 @@ function CloudflareOverviewCard(props) {
   const load = useCallback(async () => {
     setError('');
     try {
-      const next = await api(ctx, API + '/cf/overview');
+      const next = await api(ctx, API + '/cf/dashboard');
       if (aliveRef.current) setData(next);
     } catch (err) {
       if (aliveRef.current) setData(null);
       if (err.code !== 'NO_ACCOUNT' && aliveRef.current) setError(err.message);
+      return;
+    }
+    // 用量与仪表盘分开取：用量失败不该让整张卡空掉。
+    try {
+      const u = await api(ctx, API + '/cf/usage');
+      if (aliveRef.current) setUsage(u);
+    } catch {
+      if (aliveRef.current) setUsage({ unavailable: true, message: '用量数据暂不可用' });
     }
   }, [ctx]);
 
   useEffect(() => { load(); }, [load, props.reloadKey]);
 
+  const refresh = async () => {
+    setBusy(true);
+    await load();
+    if (aliveRef.current) setBusy(false);
+  };
+
+  const dash = (path) => 'https://dash.cloudflare.com/'
+    + encodeURIComponent(data ? data.accountId : '') + '/' + path;
+
+  const openDash = (path) => {
+    try { window.open(dash(path), '_blank', 'noopener'); } catch { /* ignore */ }
+  };
+
+  const counts = data ? data.counts : null;
   const cells = [
-    { key: 'pages', label: t('cfOverviewPages'), value: data ? data.pages.count : null },
-    { key: 'workers', label: t('cfOverviewWorkers'), value: data ? data.workers.count : null },
-    { key: 'zones', label: t('cfOverviewZones'), value: data ? data.zones.count : null },
+    { key: 'pages', label: t('cfOverviewPages'), value: counts ? counts.pages : null, path: 'workers-and-pages' },
+    { key: 'workers', label: t('cfOverviewWorkers'), value: counts ? counts.workers : null, path: 'workers-and-pages' },
+    { key: 'zones', label: t('cfOverviewZones'), value: counts ? counts.zones : null, path: 'domains' },
+    { key: 'routes', label: t('cfOverviewRoutes'), value: counts ? counts.routes : null, path: 'workers-and-pages' },
   ];
+
+  const countGrid = h('div', { className: 'dsh-push-cf-stat-grid' },
+    cells.map((cell) => h('button', {
+      key: cell.key,
+      type: 'button',
+      className: 'dsh-push-cf-stat',
+      title: t('cfOpenDash'),
+      onClick: () => openDash(cell.path),
+    },
+      h('span', { className: 'dsh-push-cf-stat-value' }, cell.value === null ? '—' : String(cell.value)),
+      h('span', { className: 'dsh-push-cf-stat-label' }, cell.label))));
+
+  /* 域名状态：active / pending 一眼看出有没有解析没生效的域名。 */
+  const zoneBlock = data && data.zones
+    ? h('div', { className: 'dsh-push-cf-mini' },
+      h('div', { className: 'dsh-push-cf-mini-head' },
+        h('span', null, t('cfZoneStatus')),
+        data.zones.pending > 0
+          ? h('span', { className: 'dsh-push-pill dsh-push-pill--warn' },
+            t('cfZonePendingCount', { n: data.zones.pending }))
+          : null),
+      data.zones.items.length === 0
+        ? h('div', { className: 'dsh-push-hint' }, t('cfEmpty'))
+        : h('div', { className: 'dsh-push-cf-zone-list' },
+          data.zones.items.map((z) => h('div', { key: z.id, className: 'dsh-push-cf-zone-row' },
+            h('span', { className: 'dsh-push-mono' }, z.name),
+            h('span', {
+              className: 'dsh-push-pill ' + (z.status === 'active'
+                ? 'dsh-push-pill--ok' : 'dsh-push-pill--warn'),
+            }, z.status)))))
+    : null;
+
+  /* 最近部署：哪次上线、什么时候、成功没有。 */
+  const deployBlock = data && data.recentDeployments && data.recentDeployments.length > 0
+    ? h('div', { className: 'dsh-push-cf-mini' },
+      h('div', { className: 'dsh-push-cf-mini-head' }, h('span', null, t('cfRecentDeployments'))),
+      h('div', { className: 'dsh-push-cf-deploy-list' },
+        data.recentDeployments.map((d) => h('div', { key: d.project + d.id, className: 'dsh-push-cf-deploy-row' },
+          h('span', { className: 'dsh-push-mono' }, d.project),
+          h('span', { className: 'dsh-push-hint' }, relativeTime(d.createdOn)),
+          h('span', {
+            className: 'dsh-push-pill ' + (d.isSkipped ? 'dsh-push-pill--warn' : 'dsh-push-pill--ok'),
+          }, d.isSkipped ? t('cfDeploySkipped') : t('cfDeployOk'))))))
+    : null;
+
+  /* 用量：GraphQL 可能因权限失败，失败就整块隐藏而不是显示错误。 */
+  const usageBlock = usage && usage.unavailable !== true
+    ? h('div', { className: 'dsh-push-cf-mini' },
+      h('div', { className: 'dsh-push-cf-mini-head' },
+        h('span', null, t('cfUsageTitle')),
+        h('span', { className: 'dsh-push-hint' }, t('cfUsageHint'))),
+      h('div', { className: 'dsh-push-cf-usage-grid' },
+        h('div', { className: 'dsh-push-cf-usage-cell' },
+          h('span', { className: 'dsh-push-cf-usage-value' }, formatCount(usage.workers.requests)),
+          h('span', { className: 'dsh-push-cf-usage-label' }, t('cfUsageWorkerRequests'))),
+        h('div', { className: 'dsh-push-cf-usage-cell' },
+          h('span', { className: 'dsh-push-cf-usage-value' }, formatCount(usage.workers.errors)),
+          h('span', { className: 'dsh-push-cf-usage-label' }, t('cfUsageWorkerErrors'))),
+        h('div', { className: 'dsh-push-cf-usage-cell' },
+          h('span', { className: 'dsh-push-cf-usage-value' }, formatCount(usage.pagesFunctions.requests)),
+          h('span', { className: 'dsh-push-cf-usage-label' }, t('cfUsagePagesRequests')))))
+    : null;
+
+  const warnings = data && data.warnings && data.warnings.length > 0
+    ? h('div', { className: 'dsh-push-hint dsh-push-cf-warn' },
+      t('cfPartialWarn') + '：' + data.warnings.join('；'))
+    : null;
 
   const body = data === null && error === ''
     ? h('div', { className: 'dsh-push-hint' }, t('cfOverviewLoading'))
-    : h('div', { className: 'dsh-push-cf-overview-grid' },
-      cells.map((cell) => h('div', { key: cell.key, className: 'dsh-push-cf-overview-cell' },
-        h('div', { className: 'dsh-push-cf-overview-value' }, cell.value === null ? '—' : String(cell.value)),
-        h('div', { className: 'dsh-push-cf-overview-label' }, cell.label))));
+    : h('div', { className: 'dsh-push-cf-dashboard' },
+      countGrid,
+      zoneBlock,
+      deployBlock,
+      usageBlock,
+      warnings);
 
   return h('div', { className: 'dsh-push-group' },
     h('div', { className: 'dsh-push-group-head' },
-      h('span', null, t('cfOverviewTitle')),
-      h(Btn, { mini: true, onClick: load }, t('refresh'))),
+      h('span', null, data && data.accountName ? data.accountName : t('cfOverviewTitle')),
+      h('div', { className: 'dsh-push-inline' },
+        h(Btn, { mini: true, onClick: () => openDash(''), title: t('cfOpenDash') },
+          h(Icon, { name: 'external', size: 11 })),
+        h(Btn, { mini: true, disabled: busy, onClick: refresh }, busy ? t('loading') : t('refresh')))),
     error ? h('div', { className: 'dsh-push-error' }, error) : null,
     body);
 }
@@ -8072,118 +8407,312 @@ function CloudflareAccountPicker(props) {
 /* ───────────── Cloudflare 左栏仪表盘 ───────────── */
 
 /**
- * Cloudflare 面板（左栏 main 页）：Pages / Workers / Zones 三块仪表盘。
+ * Cloudflare 面板（左栏 main 页）：四块内嵌管理界面。
+ *
+ *   Pages  —— 项目列表、部署历史、回滚、删除
+ *   Workers—— 列表、详情、删除
+ *   域名   —— 列表、DNS 记录增删改查、清缓存、开发模式
+ *   路由   —— Worker 路由列表、新增、删除
+ *
+ * 所有操作都走 Host API，因此不必打开浏览器；控制台链接只作为补充入口
+ * 保留在每行末尾。
+ *
  * @param {{ctx: object, reloadKey?: number}} props
  */
 function CloudflarePanel(props) {
   const ctx = props.ctx;
   const [tab, setTab] = useState('pages');
-  const [projects, setProjects] = useState(null);
-  const [workers, setWorkers] = useState(null);
-  const [zones, setZones] = useState(null);
-  const [accountId, setAccountId] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState('');
   const [loading, setLoading] = useState(true);
   const [needAccount, setNeedAccount] = useState(false);
-  const [newOpen, setNewOpen] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [deleteArm, setDeleteArm] = useState('');
-  const aliveRef = useRef(true);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [accountId, setAccountId] = useState('');
+  const [notice, setNotice] = useState('');
 
+  const [projects, setProjects] = useState([]);
+  const [workers, setWorkers] = useState([]);
+  const [zones, setZones] = useState([]);
+  const [routes, setRoutes] = useState([]);
+
+  // 展开的详情（同一时刻只展开一个）
+  const [openProject, setOpenProject] = useState('');
+  const [deployments, setDeployments] = useState(null);
+  const [envs, setEnvs] = useState(null);
+  const [envForm, setEnvForm] = useState({ open: false, key: '', value: '', secret: false });
+  const [openZone, setOpenZone] = useState('');
+  const [dns, setDns] = useState(null);
+  const [zoneDetail, setZoneDetail] = useState(null);
+
+  // 表单
+  const [newProject, setNewProject] = useState({ open: false, name: '' });
+  const [dnsForm, setDnsForm] = useState({ open: false, type: 'A', name: '', content: '', proxied: false, editingId: '' });
+  const [routeForm, setRouteForm] = useState({ open: false, script: '', pattern: '' });
+  const [deleteArm, setDeleteArm] = useState('');
+
+  const aliveRef = useRef(true);
   useEffect(() => {
     aliveRef.current = true;
     return () => { aliveRef.current = false; };
   }, []);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    if (!notice) return undefined;
+    const id = setTimeout(() => { if (aliveRef.current) setNotice(''); }, TOAST_MS);
+    return () => clearTimeout(id);
+  }, [notice]);
+
+  const run = useCallback(async (fn, label) => {
+    if (label) setBusy(label);
     setError('');
     try {
-      const [pages, workerData, zoneData] = await Promise.all([
-        api(ctx, API + '/cf/projects'),
-        api(ctx, API + '/cf/workers'),
-        api(ctx, API + '/cf/zones'),
-      ]);
-      if (!aliveRef.current) return;
-      setProjects(pages.items || []);
-      setWorkers(workerData.items || []);
-      setZones(zoneData.items || []);
-      setAccountId(pages.accountId || workerData.accountId || '');
-      setNeedAccount(false);
-    } catch (err) {
-      if (!aliveRef.current) return;
-      if (err.code === 'NO_ACCOUNT') setNeedAccount(true);
-      else setError(err.message);
-      setProjects((prev) => prev ?? []);
-      setWorkers((prev) => prev ?? []);
-      setZones((prev) => prev ?? []);
-    } finally {
-      if (aliveRef.current) setLoading(false);
-    }
-  }, [ctx]);
-
-  useEffect(() => { setLoading(true); load(); }, [load, props.reloadKey]);
-
-  const refresh = async () => {
-    setBusy('refresh');
-    await load();
-    if (aliveRef.current) setBusy('');
-  };
-
-  const runAction = async (label, fn) => {
-    setBusy(label);
-    setError('');
-    try {
-      await fn();
-      await load();
+      const result = await fn();
+      return result;
     } catch (err) {
       if (aliveRef.current) setError(err.message);
+      return null;
     } finally {
-      if (aliveRef.current) setBusy('');
+      if (aliveRef.current && label) setBusy('');
+    }
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    setError('');
+    const [p, w, z] = await Promise.all([
+      run(() => api(ctx, API + '/cf/projects')),
+      run(() => api(ctx, API + '/cf/workers')),
+      run(() => api(ctx, API + '/cf/zones')),
+    ]);
+    if (!aliveRef.current) return;
+    if (p === null && w === null && z === null) {
+      setNeedAccount(true);
+      setLoading(false);
+      return;
+    }
+    setNeedAccount(false);
+    if (p) { setProjects(p.items || []); setAccountId(p.accountId || ''); }
+    if (w) setWorkers(w.items || []);
+    if (z) setZones(z.items || []);
+    // 路由单独取：权限不足时不影响前三块
+    const r = await run(() => api(ctx, API + '/cf/routes'));
+    if (aliveRef.current && r) setRoutes(r.items || []);
+    if (aliveRef.current) setLoading(false);
+  }, [ctx, run]);
+
+  useEffect(() => { setLoading(true); loadAll(); }, [loadAll, props.reloadKey]);
+
+  const openDash = (path) => {
+    try {
+      window.open('https://dash.cloudflare.com/' + encodeURIComponent(accountId) + '/' + path, '_blank', 'noopener');
+    } catch { /* ignore */ }
+  };
+
+  /* ---------- Pages ---------- */
+  const toggleProject = async (name) => {
+    if (openProject === name) { setOpenProject(''); setDeployments(null); return; }
+    setOpenProject(name);
+    setDeployments(null);
+    setEnvs(null);
+    const [data, env] = await Promise.all([
+      run(() => api(ctx, API + '/cf/projects/deployments?name=' + encodeURIComponent(name)), 'deployments'),
+      run(() => api(ctx, API + '/cf/projects/env?name=' + encodeURIComponent(name))),
+    ]);
+    if (!aliveRef.current) return;
+    if (data) setDeployments(data.items || []);
+    if (env) setEnvs(env.production || []);
+  };
+
+  const createProject = async () => {
+    const name = newProject.name.trim();
+    if (!name) return;
+    const ok = await run(() => api(ctx, API + '/cf/projects/create', { method: 'POST', body: { name } }), 'create');
+    if (ok) {
+      if (aliveRef.current) { setNewProject({ open: false, name: '' }); setNotice(t('cfCreated')); }
+      await loadAll();
     }
   };
 
-  const createProject = () => {
-    const name = newName.trim();
-    if (!name) return;
-    return runAction('create', async () => {
-      await api(ctx, API + '/cf/projects/create', { method: 'POST', body: { name } });
-      if (aliveRef.current) { setNewName(''); setNewOpen(false); }
+  /** 保存一条环境变量（同名覆盖）。 */
+  const saveEnv = async (project) => {
+    const key = envForm.key.trim();
+    const value = envForm.value;
+    if (!key) return;
+    const vars = {};
+    vars[key] = { value, type: envForm.secret ? 'secret_text' : 'plain_text' };
+    const ok = await run(() => api(ctx, API + '/cf/projects/env', {
+      method: 'POST',
+      body: { name: project, vars },
+    }), 'env');
+    if (ok) {
+      if (aliveRef.current) { setEnvForm({ open: false, key: '', value: '', secret: false }); setNotice(t('cfEnvSaved')); }
+      const env = await run(() => api(ctx, API + '/cf/projects/env?name=' + encodeURIComponent(project)));
+      if (aliveRef.current && env) setEnvs(env.production || []);
+    }
+  };
+
+  const rollback = async (project, deploymentId) => {
+    const ok = await run(() => api(ctx, API + '/cf/projects/rollback', {
+      method: 'POST',
+      body: { name: project, deploymentId },
+    }), 'rollback');
+    if (ok) {
+      if (aliveRef.current) setNotice(t('cfRolledBack'));
+      const data = await run(() => api(ctx, API + '/cf/projects/deployments?name=' + encodeURIComponent(project)));
+      if (aliveRef.current && data) setDeployments(data.items || []);
+    }
+  };
+
+  const deleteDeployment = async (project, deploymentId) => {
+    const ok = await run(() => api(ctx, API + '/cf/projects/deployments/delete', {
+      method: 'POST',
+      body: { name: project, deploymentId, confirm: true },
+    }), 'delete');
+    if (ok) {
+      const data = await run(() => api(ctx, API + '/cf/projects/deployments?name=' + encodeURIComponent(project)));
+      if (aliveRef.current && data) setDeployments(data.items || []);
+    }
+  };
+
+  const deleteProject = async (name) => {
+    const ok = await run(() => api(ctx, API + '/cf/projects/delete', {
+      method: 'POST', body: { name, confirm: true },
+    }), 'delete');
+    if (ok) { if (aliveRef.current) setNotice(t('cfDeleted')); await loadAll(); }
+  };
+
+  /* ---------- Workers ---------- */
+  const deleteWorkerByName = async (name) => {
+    const ok = await run(() => api(ctx, API + '/cf/workers/delete', {
+      method: 'POST', body: { name, confirm: true },
+    }), 'delete');
+    if (ok) { if (aliveRef.current) setNotice(t('cfDeleted')); await loadAll(); }
+  };
+
+  /* ---------- 域名 / DNS ---------- */
+  const toggleZone = async (zone) => {
+    if (openZone === zone.id) { setOpenZone(''); setDns(null); setZoneDetail(null); return; }
+    setOpenZone(zone.id);
+    setDns(null);
+    setZoneDetail(null);
+    const [records, detail] = await Promise.all([
+      run(() => api(ctx, API + '/cf/dns?zoneId=' + encodeURIComponent(zone.id))),
+      run(() => api(ctx, API + '/cf/zones/detail?zoneId=' + encodeURIComponent(zone.id))),
+    ]);
+    if (!aliveRef.current) return;
+    if (records) setDns(records.items || []);
+    if (detail) setZoneDetail(detail.zone || null);
+  };
+
+  const reloadDns = async (zoneId) => {
+    const data = await run(() => api(ctx, API + '/cf/dns?zoneId=' + encodeURIComponent(zoneId)));
+    if (aliveRef.current && data) setDns(data.items || []);
+  };
+
+  const addDns = async () => {
+    const zoneId = openZone;
+    if (!zoneId) return;
+    const name = dnsForm.name.trim();
+    const content = dnsForm.content.trim();
+    if (!name || !content) return;
+
+    if (dnsForm.editingId !== '') {
+      // 编辑已有记录：只提交变化的字段（整条重写会让 Cloudflare 重置 TTL）。
+      const body = {
+        zoneId,
+        recordId: dnsForm.editingId,
+        type: dnsForm.type,
+        name,
+        content,
+        proxied: dnsForm.proxied,
+      };
+      const ok = await run(() => api(ctx, API + '/cf/dns/update', { method: 'POST', body }), 'dns');
+      if (ok) {
+        if (aliveRef.current) {
+          setDnsForm({ open: false, type: 'A', name: '', content: '', proxied: false, editingId: '' });
+          setNotice(t('cfDnsUpdated'));
+        }
+        await reloadDns(zoneId);
+      }
+      return;
+    }
+
+    const body = { zoneId, type: dnsForm.type, name, content, proxied: dnsForm.proxied };
+    const ok = await run(() => api(ctx, API + '/cf/dns/create', { method: 'POST', body }), 'dns');
+    if (ok) {
+      if (aliveRef.current) {
+        setDnsForm({ open: false, type: 'A', name: '', content: '', proxied: false, editingId: '' });
+        setNotice(t('cfDnsAdded'));
+      }
+      await reloadDns(zoneId);
+    }
+  };
+
+  /** 把一条记录填进表单，切换成编辑模式。 */
+  const editDns = (record) => {
+    setDnsForm({
+      open: true,
+      type: record.type,
+      name: record.name,
+      content: record.content,
+      proxied: record.proxied,
+      editingId: record.id,
     });
   };
 
-  const openDash = (path) => {
-    try { window.open('https://dash.cloudflare.com/' + encodeURIComponent(accountId) + '/' + path, '_blank', 'noopener'); } catch { /* ignore */ }
+  const removeDns = async (recordId) => {
+    const zoneId = openZone;
+    if (!zoneId) return;
+    const ok = await run(() => api(ctx, API + '/cf/dns/delete', {
+      method: 'POST', body: { zoneId, recordId, confirm: true },
+    }), 'dns');
+    if (ok) { if (aliveRef.current) setNotice(t('cfDnsDeleted')); await reloadDns(zoneId); }
   };
 
-  /** 一个资源行：主信息 + 副信息 + 右侧动作。 */
-  const resourceRow = (key, title, subtitle, dashPath, extraActions) => h('div', { key, className: 'dsh-push-row' },
-    h('div', { className: 'dsh-push-row-label' },
-      h('div', { className: 'dsh-push-row-title dsh-push-mono', title }, title),
-      subtitle ? h('div', { className: 'dsh-push-row-hint' }, subtitle) : null),
-    h('div', { className: 'dsh-push-row-control' },
-      extraActions || null,
-      h(Btn, { mini: true, title: t('cfOpenDash'), onClick: () => openDash(dashPath) },
-        h(Icon, { name: 'external', size: 11 }))));
+  const purge = async () => {
+    const zoneId = openZone;
+    if (!zoneId) return;
+    const ok = await run(() => api(ctx, API + '/cf/zones/purge', { method: 'POST', body: { zoneId } }), 'purge');
+    if (ok && aliveRef.current) setNotice(t('cfCachePurged'));
+  };
 
-  const deleteButton = (kind, name) => h('button', {
-    type: 'button',
-    className: 'dsh-push-iconbtn',
-    title: deleteArm === kind + ':' + name ? t('cfDeleteConfirm') : t('cfDelete'),
-    'aria-label': t('cfDelete'),
-    disabled: Boolean(busy),
-    onClick: () => {
-      const armKey = kind + ':' + name;
-      if (deleteArm !== armKey) { setDeleteArm(armKey); return; }
-      setDeleteArm('');
-      const route = kind === 'projects' ? '/cf/projects/delete' : '/cf/workers/delete';
-      runAction('delete', () => api(ctx, API + route, {
-        method: 'POST',
-        body: { name, confirm: true },
-      }));
-    },
-  }, h(Icon, { name: 'close', size: 12 }));
+  const toggleDevMode = async () => {
+    const zoneId = openZone;
+    if (!zoneId || !zoneDetail) return;
+    const next = !zoneDetail.developmentMode;
+    const ok = await run(() => api(ctx, API + '/cf/zones/development', {
+      method: 'POST', body: { zoneId, enabled: next },
+    }), 'devmode');
+    if (ok && aliveRef.current) {
+      setZoneDetail(Object.assign({}, zoneDetail, { developmentMode: next }));
+      setNotice(next ? t('cfDevModeOn') : t('cfDevModeOff'));
+    }
+  };
 
+  /* ---------- 路由 ---------- */
+  const addRoute = async () => {
+    const script = routeForm.script.trim();
+    const pattern = routeForm.pattern.trim();
+    if (!script || !pattern) return;
+    const ok = await run(() => api(ctx, API + '/cf/routes/create', {
+      method: 'POST', body: { script, pattern },
+    }), 'route');
+    if (ok) {
+      if (aliveRef.current) { setRouteForm({ open: false, script: '', pattern: '' }); setNotice(t('cfRouteAdded')); }
+      const r = await run(() => api(ctx, API + '/cf/routes'));
+      if (aliveRef.current && r) setRoutes(r.items || []);
+    }
+  };
+
+  const removeRoute = async (routeId) => {
+    const ok = await run(() => api(ctx, API + '/cf/routes/delete', {
+      method: 'POST', body: { routeId, confirm: true },
+    }), 'route');
+    if (ok) {
+      const r = await run(() => api(ctx, API + '/cf/routes'));
+      if (aliveRef.current && r) setRoutes(r.items || []);
+    }
+  };
+
+  /* ---------- 渲染 ---------- */
   if (needAccount) {
     return h('div', { className: 'dsh-push-pickguide' },
       h(CloudflareMark, { size: 28 }),
@@ -8196,70 +8725,295 @@ function CloudflarePanel(props) {
       CONTRIB_SKELETON.map((row) => h('div', { key: row, className: 'dsh-push-skel-row' })));
   }
 
-  const tabOptions = [
-    { value: 'pages', label: t('cfProjectsTitle') + (projects ? ' ' + projects.length : '') },
-    { value: 'workers', label: t('cfWorkersTitle') + (workers ? ' ' + workers.length : '') },
-    { value: 'zones', label: t('cfZonesTitle') + (zones ? ' ' + zones.length : '') },
-  ];
+  const armBtn = (key, onConfirm, title) => h('button', {
+    type: 'button',
+    className: 'dsh-push-iconbtn',
+    title: deleteArm === key ? t('cfDeleteConfirm') : (title || t('cfDelete')),
+    'aria-label': t('cfDelete'),
+    disabled: Boolean(busy),
+    onClick: () => {
+      if (deleteArm !== key) { setDeleteArm(key); return; }
+      setDeleteArm('');
+      onConfirm();
+    },
+  }, h(Icon, { name: 'close', size: 12 }));
 
-  const pagesList = (projects || []).length === 0
+  /* Pages */
+  const pagesBody = projects.length === 0
     ? h('div', { className: 'dsh-push-hint' }, t('cfEmpty'))
     : h('div', { className: 'dsh-push-rows' }, projects.map((p) => {
-      const sub = [
-        p.latestUrl ? p.latestUrl : null,
-        p.repoName ? p.repoOwner + '/' + p.repoName : null,
-      ].filter(Boolean).join(' · ');
-      return resourceRow(p.name, p.name, sub, 'workers-and-pages/view/pages/' + p.name, deleteButton('projects', p.name));
+      const open = openProject === p.name;
+      return h('div', { key: p.name, className: 'dsh-push-cf-item' },
+        h('div', { className: 'dsh-push-row' },
+          h('button', {
+            type: 'button',
+            className: 'dsh-push-cf-expand',
+            title: open ? t('cfCollapse') : t('cfExpand'),
+            onClick: () => toggleProject(p.name),
+          }, h(Icon, { name: open ? 'chevronDown' : 'chevron', size: 11 })),
+          h('div', { className: 'dsh-push-row-label' },
+            h('div', { className: 'dsh-push-row-title dsh-push-mono' }, p.name),
+            h('div', { className: 'dsh-push-row-hint' },
+              [p.latestUrl, p.repoName ? p.repoOwner + '/' + p.repoName : null]
+                .filter(Boolean).join(' · ') || t('cfNoDeployment'))),
+          h('div', { className: 'dsh-push-row-control' },
+            h(Btn, { mini: true, title: t('cfOpenDash'), onClick: () => openDash('workers-and-pages/view/pages/' + p.name) },
+              h(Icon, { name: 'external', size: 11 })),
+            armBtn('p:' + p.name, () => deleteProject(p.name)))),
+        open
+          ? h('div', { className: 'dsh-push-cf-sub' },
+            h('div', { className: 'dsh-push-cf-sub-head' },
+              h('span', null, t('cfDeployments')),
+              h(Btn, {
+                mini: true,
+                disabled: Boolean(busy),
+                onClick: () => toggleProject(p.name),
+              }, t('refresh'))),
+            deployments === null
+              ? h('div', { className: 'dsh-push-hint' }, t('loading'))
+              : deployments.length === 0
+                ? h('div', { className: 'dsh-push-hint' }, t('cfNoDeployments'))
+                : h('div', { className: 'dsh-push-cf-deploy-list' },
+                  deployments.map((d) => h('div', { key: d.id, className: 'dsh-push-cf-deploy-row' },
+                    h('span', { className: 'dsh-push-mono' }, d.shortId),
+                    h('span', { className: 'dsh-push-hint' },
+                      d.environment + ' · ' + relativeTime(d.createdOn)
+                      + (d.branch ? ' · ' + d.branch : '')),
+                    h('span', { className: 'dsh-push-page-spacer' }),
+                    h(Btn, {
+                      mini: true,
+                      disabled: Boolean(busy),
+                      title: t('cfRollback'),
+                      onClick: () => rollback(p.name, d.id),
+                    }, t('cfRollback')),
+                    armBtn('d:' + d.id, () => deleteDeployment(p.name, d.id))))),
+            h('div', { className: 'dsh-push-cf-sub-head dsh-push-cf-envhead' },
+              h('span', null, t('cfEnvTitle')),
+              h(Btn, {
+                mini: true,
+                disabled: Boolean(busy),
+                onClick: () => setEnvForm({ open: !envForm.open, key: '', value: '', secret: false }),
+              }, t('cfEnvAdd'))),
+            envForm.open
+              ? h('div', { className: 'dsh-push-form dsh-push-cf-envform' },
+                h('input', {
+                  className: 'dsh-push-input',
+                  value: envForm.key,
+                  placeholder: t('cfEnvKey'),
+                  spellCheck: false,
+                  onChange: (e) => setEnvForm(Object.assign({}, envForm, { key: e.target.value })),
+                }),
+                h('input', {
+                  className: 'dsh-push-input',
+                  value: envForm.value,
+                  placeholder: t('cfEnvValue'),
+                  spellCheck: false,
+                  onChange: (e) => setEnvForm(Object.assign({}, envForm, { value: e.target.value })),
+                }),
+                h('div', { className: 'dsh-push-inline' },
+                  h('label', { className: 'dsh-push-cf-check' },
+                    h('input', {
+                      type: 'checkbox',
+                      checked: envForm.secret,
+                      onChange: (e) => setEnvForm(Object.assign({}, envForm, { secret: e.target.checked })),
+                    }),
+                    t('cfEnvSecret')),
+                  h('span', { className: 'dsh-push-page-spacer' }),
+                  h(Btn, { kind: 'primary', mini: true, disabled: Boolean(busy), onClick: () => saveEnv(p.name) }, t('cfSave')),
+                  h(Btn, { mini: true, onClick: () => setEnvForm({ open: false, key: '', value: '', secret: false }) }, t('cancel'))))
+              : null,
+            envs === null
+              ? null
+              : envs.length === 0
+                ? h('div', { className: 'dsh-push-hint' }, t('cfEnvEmpty'))
+                : h('div', { className: 'dsh-push-cf-envlist' },
+                  envs.map((e) => h('div', { key: e.key, className: 'dsh-push-cf-envrow' },
+                    h('span', { className: 'dsh-push-mono' }, e.key),
+                    h('span', { className: 'dsh-push-pill dsh-push-pill--muted' },
+                      e.type === 'secret_text' ? t('cfEnvSecret') : t('cfEnvPlain'))))))
+          : null);
     }));
 
-  const workersList = (workers || []).length === 0
+  /* Workers */
+  const workersBody = workers.length === 0
     ? h('div', { className: 'dsh-push-hint' }, t('cfEmpty'))
-    : h('div', { className: 'dsh-push-rows' }, workers.map((w) => resourceRow(
-      w.name, w.name, relativeTime(w.modifiedOn), 'workers/view/' + w.name,
-      deleteButton('workers', w.name),
-    )));
+    : h('div', { className: 'dsh-push-rows' }, workers.map((w) => h('div', { key: w.name, className: 'dsh-push-row' },
+      h('div', { className: 'dsh-push-row-label' },
+        h('div', { className: 'dsh-push-row-title dsh-push-mono' }, w.name),
+        h('div', { className: 'dsh-push-row-hint' }, relativeTime(w.modifiedOn))),
+      h('div', { className: 'dsh-push-row-control' },
+        h(Btn, { mini: true, title: t('cfOpenDash'), onClick: () => openDash('workers/view/' + w.name) },
+          h(Icon, { name: 'external', size: 11 })),
+        armBtn('w:' + w.name, () => deleteWorkerByName(w.name))))));
 
-  const zonesList = (zones || []).length === 0
+  /* 域名 */
+  const zonesBody = zones.length === 0
     ? h('div', { className: 'dsh-push-hint' }, t('cfEmpty'))
-    : h('div', { className: 'dsh-push-rows' }, zones.map((z) => resourceRow(
-      z.id, z.name, z.status, 'zones/' + z.id, null,
-    )));
+    : h('div', { className: 'dsh-push-rows' }, zones.map((z) => {
+      const open = openZone === z.id;
+      return h('div', { key: z.id, className: 'dsh-push-cf-item' },
+        h('div', { className: 'dsh-push-row' },
+          h('button', {
+            type: 'button',
+            className: 'dsh-push-cf-expand',
+            title: open ? t('cfCollapse') : t('cfExpandDns'),
+            onClick: () => toggleZone(z),
+          }, h(Icon, { name: open ? 'chevronDown' : 'chevron', size: 11 })),
+          h('div', { className: 'dsh-push-row-label' },
+            h('div', { className: 'dsh-push-row-title dsh-push-mono' }, z.name),
+            h('div', { className: 'dsh-push-row-hint' },
+              z.status + (zoneDetail && open && zoneDetail.plan ? ' · ' + zoneDetail.plan : ''))),
+          h('div', { className: 'dsh-push-row-control' },
+            h(Btn, { mini: true, title: t('cfOpenDash'), onClick: () => openDash('zones/' + z.id) },
+              h(Icon, { name: 'external', size: 11 })))),
+        open
+          ? h('div', { className: 'dsh-push-cf-sub' },
+            h('div', { className: 'dsh-push-cf-sub-head' },
+              h('span', null, t('cfZoneActions')),
+              h('div', { className: 'dsh-push-inline' },
+                h(Btn, { mini: true, disabled: Boolean(busy), onClick: purge }, t('cfPurgeCache')),
+                zoneDetail
+                  ? h(Btn, {
+                    mini: true,
+                    active: zoneDetail.developmentMode,
+                    disabled: Boolean(busy),
+                    onClick: toggleDevMode,
+                  }, zoneDetail.developmentMode ? t('cfDevModeOnShort') : t('cfDevModeOffShort'))
+                  : null,
+                h(Btn, {
+                  mini: true,
+                  disabled: Boolean(busy),
+                  onClick: () => setDnsForm({ open: true, type: 'A', name: '', content: '', proxied: false, editingId: '' }),
+                }, t('cfAddDns')))),
+            dnsForm.open
+              ? h('div', { className: 'dsh-push-form dsh-push-cf-dnsform' },
+                h('div', { className: 'dsh-push-cf-sub-head' },
+                  h('span', null, dnsForm.editingId !== '' ? t('cfDnsEdit') : t('cfDnsNew'))),
+                h('div', { className: 'dsh-push-inline' },
+                  h('select', {
+                    className: 'dsh-push-select',
+                    value: dnsForm.type,
+                    onChange: (e) => setDnsForm(Object.assign({}, dnsForm, { type: e.target.value })),
+                  }, (dns && dns.types ? dns.types : [{ id: 'A', label: 'A' }]).map((ty) => h('option', { key: ty.id, value: ty.id }, ty.label))),
+                  h('input', {
+                    className: 'dsh-push-input',
+                    value: dnsForm.name,
+                    placeholder: t('cfDnsName'),
+                    spellCheck: false,
+                    onChange: (e) => setDnsForm(Object.assign({}, dnsForm, { name: e.target.value })),
+                  })),
+                h('input', {
+                  className: 'dsh-push-input',
+                  value: dnsForm.content,
+                  placeholder: t('cfDnsContent'),
+                  spellCheck: false,
+                  onChange: (e) => setDnsForm(Object.assign({}, dnsForm, { content: e.target.value })),
+                }),
+                h('div', { className: 'dsh-push-inline' },
+                  ['A', 'AAAA', 'CNAME'].includes(dnsForm.type)
+                    ? h('label', { className: 'dsh-push-cf-check' },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: dnsForm.proxied,
+                        onChange: (e) => setDnsForm(Object.assign({}, dnsForm, { proxied: e.target.checked })),
+                      }),
+                      t('cfDnsProxied'))
+                    : null,
+                  h('span', { className: 'dsh-push-page-spacer' }),
+                  h(Btn, { kind: 'primary', mini: true, disabled: Boolean(busy), onClick: addDns }, t('cfCreate')),
+                  h(Btn, { mini: true, onClick: () => setDnsForm({ open: false, type: 'A', name: '', content: '', proxied: false, editingId: '' }) }, t('cancel'))))
+              : null,
+            dns === null
+              ? h('div', { className: 'dsh-push-hint' }, t('loading'))
+              : dns.length === 0
+                ? h('div', { className: 'dsh-push-hint' }, t('cfNoDns'))
+                : h('div', { className: 'dsh-push-cf-dnslist' },
+                  dns.map((r) => h('div', { key: r.id, className: 'dsh-push-cf-dnsrow' },
+                    h('span', { className: 'dsh-push-pill dsh-push-pill--muted' }, r.type),
+                    h('span', { className: 'dsh-push-mono' }, r.name),
+                    h('span', { className: 'dsh-push-hint' }, r.content),
+                    r.proxied ? h('span', { className: 'dsh-push-pill dsh-push-pill--ok' }, t('cfProxied')) : null,
+                    h('span', { className: 'dsh-push-page-spacer' }),
+                    h(Btn, { mini: true, title: t('cfEdit'), onClick: () => editDns(r) },
+                      h(Icon, { name: 'gear', size: 10 })),
+                    armBtn('r:' + r.id, () => removeDns(r.id))))))
+          : null);
+    }));
 
-  const newModal = newOpen
-    ? h(Modal, {
-      open: true,
-      onClose: () => { setNewOpen(false); setNewName(''); },
-      title: t('cfNewProject'),
-      footer: [
-        h(Btn, { key: 'create', kind: 'primary', disabled: busy === 'create' || newName.trim() === '', onClick: createProject }, t('cfCreate')),
-        h(Btn, { key: 'close', onClick: () => { setNewOpen(false); setNewName(''); } }, t('cancel')),
-      ],
-    },
-      h('div', { className: 'dsh-push-form' },
+  /* 路由 */
+  const routesBody = h('div', null,
+    routeForm.open
+      ? h('div', { className: 'dsh-push-form' },
         h('input', {
           className: 'dsh-push-input',
-          value: newName,
-          placeholder: t('cfProjectName'),
+          value: routeForm.script,
+          placeholder: t('cfRouteScript'),
           spellCheck: false,
-          onChange: (e) => setNewName(e.target.value),
+          onChange: (e) => setRouteForm(Object.assign({}, routeForm, { script: e.target.value })),
         }),
-        h('div', { className: 'dsh-push-hint' }, t('cfNewProjectHint'))))
-    : null;
+        h('input', {
+          className: 'dsh-push-input',
+          value: routeForm.pattern,
+          placeholder: t('cfRoutePattern'),
+          spellCheck: false,
+          onChange: (e) => setRouteForm(Object.assign({}, routeForm, { pattern: e.target.value })),
+        }),
+        h('div', { className: 'dsh-push-inline' },
+          h(Btn, { kind: 'primary', mini: true, disabled: Boolean(busy), onClick: addRoute }, t('cfCreate')),
+          h(Btn, { mini: true, onClick: () => setRouteForm({ open: false, script: '', pattern: '' }) }, t('cancel'))))
+      : null,
+    routes.length === 0
+      ? h('div', { className: 'dsh-push-hint' }, t('cfNoRoutes'))
+      : h('div', { className: 'dsh-push-rows' }, routes.map((r) => h('div', { key: r.id, className: 'dsh-push-row' },
+        h('div', { className: 'dsh-push-row-label' },
+          h('div', { className: 'dsh-push-row-title dsh-push-mono' }, r.pattern),
+          h('div', { className: 'dsh-push-row-hint' }, '→ ' + r.script)),
+        h('div', { className: 'dsh-push-row-control' },
+          armBtn('rt:' + r.id, () => removeRoute(r.id)))))));
+
+  const tabOptions = [
+    { value: 'pages', label: t('cfProjectsTitle') + ' ' + projects.length },
+    { value: 'workers', label: t('cfWorkersTitle') + ' ' + workers.length },
+    { value: 'zones', label: t('cfZonesTitle') + ' ' + zones.length },
+    { value: 'routes', label: t('cfRoutesTitle') + ' ' + routes.length },
+  ];
+
+  const actionRow = h('div', { className: 'dsh-push-inline dsh-push-cf-actions' },
+    tab === 'pages'
+      ? h(Btn, { mini: true, disabled: Boolean(busy), onClick: () => setNewProject({ open: !newProject.open, name: '' }) }, t('cfNewProject'))
+      : null,
+    tab === 'routes'
+      ? h(Btn, { mini: true, disabled: Boolean(busy), onClick: () => setRouteForm({ open: !routeForm.open, script: '', pattern: '' }) }, t('cfAddRoute'))
+      : null,
+    h('span', { className: 'dsh-push-page-spacer' }),
+    h(Btn, { mini: true, disabled: Boolean(busy), onClick: loadAll }, busy ? t('loading') : t('refresh')));
 
   return h('div', null,
     h('div', { className: 'dsh-push-group' },
       h('div', { className: 'dsh-push-group-head' },
-        h('span', null, t('cfOverviewTitle')),
-        h('div', { className: 'dsh-push-inline' },
-          tab === 'pages'
-            ? h(Btn, { mini: true, disabled: Boolean(busy), onClick: () => setNewOpen(true) }, t('cfNewProject'))
-            : null,
-          h(Btn, { mini: true, disabled: Boolean(busy), onClick: refresh }, busy ? t('loading') : t('refresh')))),
-      h(CloudflareAccountPicker, { ctx, onError: setError, onChange: refresh }),
+        h('span', null, t('cfPanelTitle')),
+        h(CloudflareAccountPicker, { ctx, onError: setError, onChange: loadAll })),
       error ? h('div', { className: 'dsh-push-error' }, error) : null,
+      notice ? h('div', { className: 'dsh-push-hint dsh-push-cf-notice' }, notice) : null,
       h('div', { className: 'dsh-push-modal-tabs' }, h(TabRow, { options: tabOptions, value: tab, onChange: setTab })),
-      tab === 'pages' ? pagesList : (tab === 'workers' ? workersList : zonesList)),
-    newModal);
+      actionRow,
+      newProject.open
+        ? h('div', { className: 'dsh-push-form' },
+          h('input', {
+            className: 'dsh-push-input',
+            value: newProject.name,
+            placeholder: t('cfProjectName'),
+            spellCheck: false,
+            onChange: (e) => setNewProject({ open: true, name: e.target.value }),
+          }),
+          h('div', { className: 'dsh-push-hint' }, t('cfNewProjectHint')),
+          h('div', { className: 'dsh-push-inline' },
+            h(Btn, { kind: 'primary', mini: true, disabled: busy === 'create' || newProject.name.trim() === '', onClick: createProject }, t('cfCreate')),
+            h(Btn, { mini: true, onClick: () => setNewProject({ open: false, name: '' }) }, t('cancel'))))
+        : null,
+      tab === 'pages' ? pagesBody
+        : tab === 'workers' ? workersBody
+          : tab === 'zones' ? zonesBody : routesBody));
 }
 
 /* ───────────── Cloudflare 工作区标签页（部署） ───────────── */
@@ -8282,6 +9036,8 @@ function CloudflareWorkspaceTab(props) {
   const [result, setResult] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [initOpen, setInitOpen] = useState(false);
+  const [initName, setInitName] = useState('');
   const aliveRef = useRef(true);
 
   useEffect(() => {
@@ -8345,6 +9101,28 @@ function CloudflareWorkspaceTab(props) {
     }
   };
 
+  const initWorker = async () => {
+    setBusy('init');
+    setError('');
+    try {
+      const data = await api(ctx, API + '/cf/worker/init', {
+        method: 'POST',
+        body: { path: cwd, name: initName.trim() || undefined },
+      });
+      if (aliveRef.current) {
+        setInitOpen(false);
+        setInitName('');
+        setNotice(data.created.length > 0 ? t('cfWorkerInited') : t('cfNothingToDo'));
+      }
+      await detect();
+      if (aliveRef.current) setWorkerName(data.name);
+    } catch (err) {
+      if (aliveRef.current) setError(err.message);
+    } finally {
+      if (aliveRef.current) setBusy('');
+    }
+  };
+
   const copyUrl = async (url) => {
     const ok = await copyText(url);
     if (aliveRef.current) setNotice(ok ? t('copied') : t('copyFailed'));
@@ -8363,7 +9141,28 @@ function CloudflareWorkspaceTab(props) {
       ? h('div', { className: 'dsh-push-cf-kind' }, t('cfDetectPages'))
       : kind === 'worker'
         ? h('div', { className: 'dsh-push-cf-kind' }, t('cfDetectWorker'))
-        : h('div', { className: 'dsh-push-hint' }, t('cfDetectNone'));
+        : h('div', { className: 'dsh-push-cf-empty-state' },
+          h('div', { className: 'dsh-push-hint' }, t('cfNotAProject')),
+          h('div', { className: 'dsh-push-hint' }, t('cfNotAProjectHint')));
+
+  /* 不是可部署项目时，直接给一条「新建 Worker 项目」的路。 */
+  const initBlock = kind === null && !detecting
+    ? (initOpen
+      ? h('div', { className: 'dsh-push-form' },
+        h('input', {
+          className: 'dsh-push-input',
+          value: initName,
+          placeholder: t('cfWorkerNameLabel'),
+          spellCheck: false,
+          onChange: (e) => setInitName(e.target.value),
+        }),
+        h('div', { className: 'dsh-push-hint' }, t('cfCreateWorkerHint')),
+        h('div', { className: 'dsh-push-inline' },
+          h(Btn, { kind: 'primary', mini: true, disabled: busy === 'init', onClick: initWorker }, t('cfWorkerInit')),
+          h(Btn, { mini: true, onClick: () => { setInitOpen(false); setInitName(''); } }, t('cancel'))))
+      : h('div', { className: 'dsh-push-inline' },
+        h(Btn, { mini: true, onClick: () => setInitOpen(true) }, t('cfCreateWorker'))))
+    : null;
 
   const projectSelect = kind === 'pages' && projects && projects.length > 0
     ? h('select', {
@@ -8442,6 +9241,7 @@ function CloudflareWorkspaceTab(props) {
         h(Btn, { mini: true, disabled: detecting, onClick: () => { detect(); loadProjects(); } },
           detecting ? t('cfDetecting') : t('refresh'))),
       kindHint,
+      initBlock,
       h('div', { className: 'dsh-push-hint dsh-push-cf-path', title: cwd }, cwd)),
     deployForm,
     resultBlock,
@@ -8825,25 +9625,7 @@ function formatBytes(bytes) {
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
 }
 
-/** 复制到剪贴板；失败时静默，不给用户弹一个他不关心的错误。 */
-async function copyText(text) {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text);
-      return;
-    }
-  } catch { /* 落到下面的兜底 */ }
-  try {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    document.execCommand('copy');
-    area.remove();
-  } catch { /* 忽略 */ }
-}
+/** 复制到剪贴板：统一走 25-utils.js 的 copyText，这里不再重复定义。 */
 
     /* ───────────── npm：工作区依赖检查（本地读 package.json） ───────────── */    /* ───────────── npm：工作区依赖检查（本地读 package.json） ───────────── */
 

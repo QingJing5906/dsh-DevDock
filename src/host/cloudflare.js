@@ -1021,6 +1021,610 @@ export async function cfOverview(credential, accountId) {
   return { pages, workers, zones, warnings };
 }
 
+/* ------------------------------------------------------------------ */
+/*  DNS：域名记录管理                                                  */
+/* ------------------------------------------------------------------ */
+
+/** 常用 DNS 记录类型的展示名。 */
+export const DNS_RECORD_TYPES = Object.freeze([
+  { id: 'A', label: 'A' },
+  { id: 'AAAA', label: 'AAAA' },
+  { id: 'CNAME', label: 'CNAME' },
+  { id: 'TXT', label: 'TXT' },
+  { id: 'MX', label: 'MX' },
+  { id: 'NS', label: 'NS' },
+  { id: 'SRV', label: 'SRV' },
+  { id: 'CAA', label: 'CAA' },
+]);
+
+/**
+ * 一个 DNS 记录的投影。
+ * @param {object} raw
+ * @returns {object}
+ */
+function mapDnsRecord(raw) {
+  const row = raw ?? {};
+  return {
+    id: String(row.id ?? ''),
+    type: typeof row.type === 'string' ? row.type : '',
+    name: typeof row.name === 'string' ? row.name : '',
+    content: typeof row.content === 'string' ? row.content : '',
+    proxied: row.proxied === true,
+    ttl: Number.isFinite(row.ttl) ? row.ttl : 1,
+    priority: Number.isFinite(row.priority) ? row.priority : null,
+    locked: row.locked === true,
+    createdOn: typeof row.created_on === 'string' ? row.created_on : '',
+    modifiedOn: typeof row.modified_on === 'string' ? row.modified_on : '',
+  };
+}
+
+/**
+ * 列出某域名的 DNS 记录。
+ *
+ * @param {object} credential
+ * @param {string} zoneId
+ * @param {{type?: string, name?: string, page?: number, perPage?: number}} [options]
+ * @returns {Promise<{items: object[], total: number}>}
+ */
+export async function listDnsRecords(credential, zoneId, options = {}) {
+  const perPage = Number.isFinite(options.perPage) ? Math.min(100, Math.max(1, options.perPage)) : 50;
+  const page = Number.isFinite(options.page) ? Math.max(1, options.page) : 1;
+  const params = new URLSearchParams({ per_page: String(perPage), page: String(page) });
+  if (typeof options.type === 'string' && options.type !== '') params.set('type', options.type);
+  if (typeof options.name === 'string' && options.name !== '') params.set('name', options.name);
+  const rows = await api({
+    method: 'GET',
+    url: `${apiBase()}/zones/${encodeURIComponent(zoneId)}/dns_records?${params.toString()}`,
+    credential,
+    action: '读取 DNS 记录',
+  });
+  const list = Array.isArray(rows) ? rows : [];
+  return { items: list.map(mapDnsRecord), total: list.length };
+}
+
+/**
+ * 新增一条 DNS 记录。
+ *
+ * @param {object} credential
+ * @param {string} zoneId
+ * @param {{type: string, name: string, content: string, ttl?: number,
+ *   proxied?: boolean, priority?: number}} record
+ * @returns {Promise<object>}
+ */
+export async function createDnsRecord(credential, zoneId, record) {
+  const type = String(record.type ?? '').trim().toUpperCase();
+  const name = String(record.name ?? '').trim();
+  const content = String(record.content ?? '').trim();
+  if (type === '') throw new GithubError('BAD_REQUEST', '缺少 DNS 记录类型');
+  if (name === '') throw new GithubError('BAD_REQUEST', '缺少 DNS 记录名称');
+  if (content === '') throw new GithubError('BAD_REQUEST', '缺少 DNS 记录内容');
+
+  const body = { type, name, content, ttl: Number.isFinite(record.ttl) ? record.ttl : 1 };
+  // proxied 只对 A/AAAA/CNAME 有意义；其它类型传了会被 Cloudflare 拒绝。
+  if (['A', 'AAAA', 'CNAME'].includes(type)) body.proxied = record.proxied === true;
+  if (type === 'MX' && Number.isFinite(record.priority)) body.priority = record.priority;
+
+  const raw = await api({
+    method: 'POST',
+    url: `${apiBase()}/zones/${encodeURIComponent(zoneId)}/dns_records`,
+    credential,
+    body,
+    action: '新增 DNS 记录',
+  });
+  return mapDnsRecord(raw);
+}
+
+/**
+ * 修改一条 DNS 记录。
+ * @param {object} credential
+ * @param {string} zoneId
+ * @param {string} recordId
+ * @param {object} patch
+ * @returns {Promise<object>}
+ */
+export async function updateDnsRecord(credential, zoneId, recordId, patch) {
+  const body = {};
+  if (typeof patch.type === 'string' && patch.type !== '') body.type = patch.type.toUpperCase();
+  if (typeof patch.name === 'string' && patch.name !== '') body.name = patch.name;
+  if (typeof patch.content === 'string' && patch.content !== '') body.content = patch.content;
+  if (Number.isFinite(patch.ttl)) body.ttl = patch.ttl;
+  if (typeof patch.proxied === 'boolean') body.proxied = patch.proxied;
+  if (Number.isFinite(patch.priority)) body.priority = patch.priority;
+  const raw = await api({
+    method: 'PATCH',
+    url: `${apiBase()}/zones/${encodeURIComponent(zoneId)}/dns_records/${encodeURIComponent(recordId)}`,
+    credential,
+    body,
+    action: '修改 DNS 记录',
+  });
+  return mapDnsRecord(raw);
+}
+
+/**
+ * 删除一条 DNS 记录。
+ * @param {object} credential
+ * @param {string} zoneId
+ * @param {string} recordId
+ * @returns {Promise<{deleted: boolean}>}
+ */
+export async function deleteDnsRecord(credential, zoneId, recordId) {
+  const response = await request({
+    method: 'DELETE',
+    url: `${apiBase()}/zones/${encodeURIComponent(zoneId)}/dns_records/${encodeURIComponent(recordId)}`,
+    credential,
+  });
+  if (response.status === 200 || response.status === 204) return { deleted: true };
+  throw cfError(response, '删除 DNS 记录');
+}
+
+/**
+ * 域名详情（含 SSL 设置、开发模式等）。
+ * @param {object} credential
+ * @param {string} zoneId
+ * @returns {Promise<object>}
+ */
+export async function getZoneDetail(credential, zoneId) {
+  const raw = await api({
+    method: 'GET',
+    url: `${apiBase()}/zones/${encodeURIComponent(zoneId)}`,
+    credential,
+    action: '读取域名详情',
+  });
+  const zone = raw ?? {};
+  const setting = zone.settings ?? {};
+  return {
+    id: String(zone.id ?? ''),
+    name: typeof zone.name === 'string' ? zone.name : '',
+    status: typeof zone.status === 'string' ? zone.status : '',
+    paused: zone.paused === true,
+    type: typeof zone.type === 'string' ? zone.type : '',
+    plan: typeof zone.plan?.name === 'string' ? zone.plan.name : '',
+    nameServers: Array.isArray(zone.name_servers) ? zone.name_servers.map(String) : [],
+    createdOn: typeof zone.created_on === 'string' ? zone.created_on : '',
+    modifiedOn: typeof zone.modified_on === 'string' ? zone.modified_on : '',
+    developmentMode: setting.development_mode === 'on',
+    ssl: typeof setting.ssl === 'string' ? setting.ssl : '',
+  };
+}
+
+/**
+ * 清除域名的全部缓存。
+ * @param {object} credential
+ * @param {string} zoneId
+ * @returns {Promise<{purged: boolean}>}
+ */
+export async function purgeZoneCache(credential, zoneId) {
+  await api({
+    method: 'POST',
+    url: `${apiBase()}/zones/${encodeURIComponent(zoneId)}/purge_cache`,
+    credential,
+    body: { purge_everything: true },
+    action: '清除缓存',
+  });
+  return { purged: true };
+}
+
+/**
+ * 开关开发模式（改完立即生效，常用于调试）。
+ * @param {object} credential
+ * @param {string} zoneId
+ * @param {boolean} enabled
+ * @returns {Promise<{developmentMode: boolean}>}
+ */
+export async function setDevelopmentMode(credential, zoneId, enabled) {
+  await api({
+    method: 'PATCH',
+    url: `${apiBase()}/zones/${encodeURIComponent(zoneId)}/settings/development_mode`,
+    credential,
+    body: { value: enabled ? 'on' : 'off' },
+    action: '切换开发模式',
+  });
+  return { developmentMode: enabled === true };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Pages：部署详情与回滚                                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 一次部署的完整投影（含构建阶段与错误摘要）。
+ * @param {object} raw
+ * @returns {object}
+ */
+function mapDeploymentDetail(raw) {
+  const row = raw ?? {};
+  const stages = Array.isArray(row.stages) ? row.stages : [];
+  const trigger = row.deployment_trigger ?? {};
+  const meta = trigger.metadata ?? {};
+  return {
+    id: String(row.id ?? ''),
+    shortId: String(row.id ?? '').slice(0, 8),
+    environment: typeof row.environment === 'string' ? row.environment : '',
+    url: typeof row.url === 'string' ? row.url : '',
+    isSkipped: row.is_skipped === true,
+    createdOn: typeof row.created_on === 'string' ? row.created_on : '',
+    modifiedOn: typeof row.modified_on === 'string' ? row.modified_on : '',
+    branch: typeof meta.branch === 'string' ? meta.branch : '',
+    commitHash: typeof meta.commit_hash === 'string' ? meta.commit_hash : '',
+    commitMessage: typeof meta.commit_message === 'string' ? meta.commit_message : '',
+    commitAuthor: typeof meta.commit_dirty === 'string' ? meta.commit_dirty : '',
+    stages: stages.map((stage) => ({
+      name: typeof stage.name === 'string' ? stage.name : '',
+      status: typeof stage.status === 'string' ? stage.status : '',
+      startedOn: typeof stage.started_on === 'string' ? stage.started_on : '',
+      endedOn: typeof stage.ended_on === 'string' ? stage.ended_on : '',
+    })),
+  };
+}
+
+/**
+ * 列出某个 Pages 项目的全部部署（含构建状态）。
+ * @param {object} credential
+ * @param {string} accountId
+ * @param {string} projectName
+ * @param {{perPage?: number}} [options]
+ * @returns {Promise<object[]>}
+ */
+export async function listPagesDeploymentsDetailed(credential, accountId, projectName, options = {}) {
+  const perPage = Number.isFinite(options.perPage) ? Math.min(25, Math.max(1, options.perPage)) : 15;
+  const rows = await api({
+    method: 'GET',
+    url: `${apiBase()}/accounts/${encodeURIComponent(accountId)}/pages/projects/${encodeURIComponent(projectName)}/deployments?per_page=${perPage}`,
+    credential,
+    action: '读取部署历史',
+  });
+  const list = Array.isArray(rows) ? rows : [];
+  return list.map(mapDeploymentDetail).filter((d) => d.id !== '');
+}
+
+/**
+ * 回滚到某次部署。
+ *
+ * Cloudflare 的「回滚」实际是创建一个新部署，内容指向被回滚的那次。
+ * @param {object} credential
+ * @param {string} accountId
+ * @param {string} projectName
+ * @param {string} deploymentId
+ * @returns {Promise<object>}
+ */
+export async function rollbackPagesDeployment(credential, accountId, projectName, deploymentId) {
+  const raw = await api({
+    method: 'POST',
+    url: `${apiBase()}/accounts/${encodeURIComponent(accountId)}/pages/projects/${encodeURIComponent(projectName)}/deployments/${encodeURIComponent(deploymentId)}/rollback`,
+    credential,
+    action: '回滚部署',
+  });
+  return mapDeploymentDetail(raw);
+}
+
+/**
+ * 删除一次部署。
+ * @param {object} credential
+ * @param {string} accountId
+ * @param {string} projectName
+ * @param {string} deploymentId
+ * @returns {Promise<{deleted: boolean}>}
+ */
+export async function deletePagesDeployment(credential, accountId, projectName, deploymentId) {
+  const response = await request({
+    method: 'DELETE',
+    url: `${apiBase()}/accounts/${encodeURIComponent(accountId)}/pages/projects/${encodeURIComponent(projectName)}/deployments/${encodeURIComponent(deploymentId)}`,
+    credential,
+  });
+  if (response.status === 200 || response.status === 204) return { deleted: true };
+  throw cfError(response, '删除部署');
+}
+
+/* ------------------------------------------------------------------ */
+/*  Pages：环境变量与项目配置                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 读取 Pages 项目的环境变量（值会被 Cloudflare 隐藏为占位）。
+ * @param {object} credential
+ * @param {string} accountId
+ * @param {string} projectName
+ * @returns {Promise<{production: object[], preview: object[]}>}
+ */
+export async function listPagesEnvVars(credential, accountId, projectName) {
+  const raw = await api({
+    method: 'GET',
+    url: `${apiBase()}/accounts/${encodeURIComponent(accountId)}/pages/projects/${encodeURIComponent(projectName)}/deploy_configs`,
+    credential,
+    action: '读取环境变量',
+  });
+  const pick = (table) => (table && typeof table === 'object'
+    ? Object.entries(table).map(([key, meta]) => ({
+      key,
+      // Cloudflare 只回类型，不回明文值。
+      type: typeof meta?.type === 'string' ? meta.type : 'plain_text',
+    }))
+    : []);
+  return {
+    production: pick(raw?.env_vars),
+    preview: pick(raw?.env_vars || {}),
+  };
+}
+
+/**
+ * 写入一组环境变量（覆盖同名）。
+ * @param {object} credential
+ * @param {string} accountId
+ * @param {string} projectName
+ * @param {Record<string, {value: string, type?: string}>} vars
+ * @returns {Promise<{saved: number}>}
+ */
+export async function patchPagesEnvVars(credential, accountId, projectName, vars) {
+  const envVars = {};
+  for (const [key, meta] of Object.entries(vars ?? {})) {
+    if (typeof key !== 'string' || key === '') continue;
+    envVars[key] = { value: String(meta?.value ?? ''), type: meta?.type === 'secret_text' ? 'secret_text' : 'plain_text' };
+  }
+  if (Object.keys(envVars).length === 0) {
+    throw new GithubError('BAD_REQUEST', '没有要保存的环境变量');
+  }
+  await api({
+    method: 'PATCH',
+    url: `${apiBase()}/accounts/${encodeURIComponent(accountId)}/pages/projects/${encodeURIComponent(projectName)}`,
+    credential,
+    body: { deployment_configs: { production: { env_vars: envVars } } },
+    action: '保存环境变量',
+  });
+  return { saved: Object.keys(envVars).length };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Workers：详情与路由                                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 一个 Worker 脚本的详情（含绑定与兼容日期）。
+ * @param {object} credential
+ * @param {string} accountId
+ * @param {string} name
+ * @returns {Promise<object>}
+ */
+export async function getWorkerDetail(credential, accountId, name) {
+  const rows = await api({
+    method: 'GET',
+    url: `${apiBase()}/accounts/${encodeURIComponent(accountId)}/workers/scripts/${encodeURIComponent(name)}`,
+    credential,
+    action: '读取 Worker 详情',
+  });
+  const list = Array.isArray(rows) ? rows : [];
+  // 该端点返回的是脚本内容数组（module 格式），只取元信息。
+  return {
+    name,
+    modules: list.map((m) => ({
+      name: typeof m?.name === 'string' ? m.name : '',
+      contentType: typeof m?.content_type === 'string' ? m.content_type : '',
+    })).filter((m) => m.name !== ''),
+    subdomain: null,
+  };
+}
+
+/**
+ * 列出账号下所有 Worker 路由（zone + pattern + script）。
+ * @param {object} credential
+ * @param {string} accountId
+ * @returns {Promise<object[]>}
+ */
+export async function listWorkerRoutes(credential, accountId) {
+  const rows = await api({
+    method: 'GET',
+    url: `${apiBase()}/accounts/${encodeURIComponent(accountId)}/workers/routes`,
+    credential,
+    action: '读取 Worker 路由',
+  });
+  const list = Array.isArray(rows) ? rows : [];
+  return list.map((row) => ({
+    id: String(row?.id ?? ''),
+    pattern: typeof row?.pattern === 'string' ? row.pattern : '',
+    script: typeof row?.script === 'string' ? row.script : '',
+  })).filter((r) => r.pattern !== '');
+}
+
+/**
+ * 新增一条 Worker 路由。
+ * @param {object} credential
+ * @param {string} accountId
+ * @param {string} zoneId
+ * @param {string} pattern
+ * @param {string} script
+ * @returns {Promise<object>}
+ */
+export async function createWorkerRoute(credential, accountId, zoneId, pattern, script) {
+  if (!pattern || !script) {
+    throw new GithubError('BAD_REQUEST', '新增 Worker 路由需要 pattern 与 script');
+  }
+  const raw = await api({
+    method: 'POST',
+    url: `${apiBase()}/accounts/${encodeURIComponent(accountId)}/workers/routes`,
+    credential,
+    body: { pattern, script },
+    action: '新增 Worker 路由',
+  });
+  return {
+    id: String(raw?.id ?? ''),
+    pattern: typeof raw?.pattern === 'string' ? raw.pattern : pattern,
+    script: typeof raw?.script === 'string' ? raw.script : script,
+    zoneId,
+  };
+}
+
+/**
+ * 删除一条 Worker 路由。
+ * @param {object} credential
+ * @param {string} accountId
+ * @param {string} routeId
+ * @returns {Promise<{deleted: boolean}>}
+ */
+export async function deleteWorkerRoute(credential, accountId, routeId) {
+  const response = await request({
+    method: 'DELETE',
+    url: `${apiBase()}/accounts/${encodeURIComponent(accountId)}/workers/routes/${encodeURIComponent(routeId)}`,
+    credential,
+  });
+  if (response.status === 200 || response.status === 204) return { deleted: true };
+  throw cfError(response, '删除 Worker 路由');
+}
+
+/**
+ * 切换 Workers 全局子域（workers.dev 是否启用）。
+ * @param {object} credential
+ * @param {string} accountId
+ * @param {boolean} enabled
+ * @returns {Promise<{enabled: boolean, subdomain: string|null}>}
+ */
+export async function setWorkersSubdomainEnabled(credential, accountId, enabled) {
+  const raw = await api({
+    method: 'PUT',
+    url: `${apiBase()}/accounts/${encodeURIComponent(accountId)}/workers/subdomain`,
+    credential,
+    body: { enabled: enabled === true },
+    action: '切换 workers.dev 子域',
+  });
+  return {
+    enabled: enabled === true,
+    subdomain: typeof raw?.subdomain === 'string' ? raw.subdomain : null,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/*  用量与分析                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 账号级用量概览：来自 GraphQL 的聚合数据（请求数、带宽、错误）。
+ *
+ * GraphQL 失败不影响其它功能：返回 `unavailable: true` + 中文原因，
+ * 界面据此显示提示而不是错误。
+ *
+ * @param {object} credential
+ * @param {string} accountId
+ * @returns {Promise<object>}
+ */
+export async function fetchUsage(credential, accountId) {
+  const query = `query($accountTag: String!) {
+    viewer {
+      accounts(filter: { accountTag: $accountTag }) {
+        workersInvocationsAdaptive(limit: 1) {
+          sum { requests errors subrequests }
+        }
+        pagesFunctionsInvocationsAdaptiveGroups(limit: 1) {
+          sum { requests errors }
+        }
+      }
+    }
+  }`;
+  try {
+    const raw = await request({
+      method: 'POST',
+      url: `${apiBase()}/graphql`,
+      credential,
+      body: { query, variables: { accountTag: accountId } },
+    });
+    if (raw.status >= 400) {
+      return { unavailable: true, reason: 'HTTP_' + raw.status, message: '用量数据需要 Analytics: Read 权限。' };
+    }
+    const json = raw.json;
+    if (Array.isArray(json?.errors) && json.errors.length > 0) {
+      return {
+        unavailable: true,
+        reason: 'GRAPHQL',
+        message: '用量数据读取失败：' + String(json.errors[0]?.message ?? '未知原因'),
+      };
+    }
+    const acc = json?.data?.viewer?.accounts?.[0] ?? {};
+    const worker = acc.workersInvocationsAdaptive?.[0]?.sum ?? {};
+    const pagesFn = acc.pagesFunctionsInvocationsAdaptiveGroups?.[0]?.sum ?? {};
+    return {
+      unavailable: false,
+      workers: {
+        requests: Number(worker.requests ?? 0),
+        errors: Number(worker.errors ?? 0),
+        subrequests: Number(worker.subrequests ?? 0),
+      },
+      pagesFunctions: {
+        requests: Number(pagesFn.requests ?? 0),
+        errors: Number(pagesFn.errors ?? 0),
+      },
+    };
+  } catch (error) {
+    return {
+      unavailable: true,
+      reason: error?.code === 'NETWORK' ? 'NETWORK' : 'INTERNAL',
+      message: String(error?.message ?? error).slice(0, 200),
+    };
+  }
+}
+
+/**
+ * 账号下的资源总览统计（供设置页多卡展示）。
+ *
+ * 与 cfOverview 的区别：这个给的是「多种维度的数字」，包含部署数、
+ * 域名状态分布、Worker 路由数等，用于设置页的信息面板。
+ *
+ * @param {object} credential
+ * @param {string} accountId
+ * @returns {Promise<object>}
+ */
+export async function cfDashboard(credential, accountId) {
+  const warnings = [];
+  const settle = async (label, fn, fallback) => {
+    try {
+      return await fn();
+    } catch (error) {
+      warnings.push(`${label}：${String(error?.message ?? error).slice(0, 120)}`);
+      return fallback;
+    }
+  };
+
+  const [projects, workers, zones, routes] = await Promise.all([
+    settle('Pages', () => listPagesProjects(credential, accountId), []),
+    settle('Workers', () => listWorkers(credential, accountId), []),
+    settle('域名', () => listZones(credential, accountId), []),
+    settle('路由', () => listWorkerRoutes(credential, accountId), []),
+  ]);
+
+  // 最近部署：取前 3 个项目的最近一次部署，合并排序。
+  const recent = [];
+  for (const project of projects.slice(0, 3)) {
+    try {
+      const deployments = await listPagesDeploymentsDetailed(credential, accountId, project.name, { perPage: 1 });
+      if (deployments.length > 0) {
+        recent.push({ project: project.name, ...deployments[0] });
+      }
+    } catch { /* 单个项目失败不影响整体 */ }
+  }
+  recent.sort((a, b) => String(b.createdOn).localeCompare(String(a.createdOn)));
+
+  return {
+    counts: {
+      pages: projects.length,
+      workers: workers.length,
+      zones: zones.length,
+      routes: routes.length,
+    },
+    zones: {
+      active: zones.filter((z) => z.status === 'active').length,
+      pending: zones.filter((z) => z.status === 'pending').length,
+      items: zones.slice(0, 8),
+    },
+    projects: projects.slice(0, 8).map((p) => ({
+      name: p.name,
+      subdomain: p.subdomain,
+      latestUrl: p.latestUrl,
+      repoOwner: p.repoOwner,
+      repoName: p.repoName,
+    })),
+    workers: workers.slice(0, 8).map((w) => ({ name: w.name, modifiedOn: w.modifiedOn })),
+    recentDeployments: recent.slice(0, 3),
+    routes: routes.slice(0, 5),
+    warnings,
+  };
+}
+
 /** dash.cloudflare.com 上的资源页深度链接。 */
 export function dashUrl(accountId, resource) {
   return `${DASH_ORIGIN}/${encodeURIComponent(accountId)}/${resource}`;

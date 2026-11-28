@@ -10,6 +10,26 @@
 
 ---
 
+## 生态结构（v3 起）
+
+DevDock 从单体插件拆成**一个内核 + 三个平台插件**，用户可按需安装：
+
+| 包 | 角色 |
+|---|---|
+| `dsh-devdock` | **元包**：装它就是全量安装（等同 v2 的体验） |
+| `dsh-devdock-core` | 内核：账号与设置存储、共享 UI、统一 `devdock` 工具、平台协议 |
+| `dsh-devdock-github` | GitHub / Git 平台 |
+| `dsh-devdock-npm` | npm 平台 |
+| `dsh-devdock-cloudflare` | Cloudflare 平台 |
+
+只想要 npm？装 `dsh-devdock-core` + `dsh-devdock-npm` 即可，不必带上 GitHub 与 Cloudflare。
+
+- 架构与分层理由：[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
+- 各包开发索引：[docs/INDEX.md](./docs/INDEX.md)
+- 新增平台插件：[docs/CONTRIBUTING.md](./docs/CONTRIBUTING.md)
+
+---
+
 ## 这是什么
 
 **DevDock** 是面向 DeepSeek Harness 的研发账号与服务管理套件。它的目标很简单：让开发者不必在浏览器标签、终端和一堆控制台之间来回切换。
@@ -225,10 +245,13 @@ npm test             # 11 组测试 + 可达性审计
 ## 架构
 
 ```
-dsh-push/
+dsh-devdock/
 ├── index.js            # Loader 入口（字节稳定 + 内容哈希缓存破坏）
 ├── cordis.patch.yml    # 插件行声明
-├── client.js           # 浏览器侧：设置页 / 仓库面板 / 工作区标签页
+├── client.js           # 浏览器侧产物（由 src/client 片段拼接，勿直接改）
+├── src/client/         # 浏览器侧源码：29 个按职责拆开的片段
+├── scripts/
+│   └── build-client.mjs  # 把片段拼成 client.js
 ├── src/host/
 │   ├── index.js        # 服务与路由表（~60 条）/ 模型工具
 │   ├── git.js          # GitRunner：异步 git 封装 + 认证注入 + 脱敏
@@ -236,7 +259,8 @@ dsh-push/
 │   ├── review.js       # 规则扫描 + 模型审查
 │   └── store.js        # 单文档原子状态（账号、设置、推送记忆、审查预设）
 ├── locale/             # zh / en
-├── tests/              # 11 组测试 + 可达性审计
+├── tests/              # 42 组测试 + 可达性审计
+├── docs/               # 架构 / 索引 / 开发指南
 └── CONTRACT.md         # Host↔Client 接口契约
 ```
 
@@ -244,12 +268,27 @@ dsh-push/
 - 非 GET 请求要求 `x-dsh-plugin: push` 头，防跨站触发
 - 所有主题颜色走宿主 CSS 变量，自动跟随明暗主题
 
+### 改客户端要改片段
+
+`client.js` 是**产物**。要改界面，改 `src/client/` 里对应的片段，然后：
+
+```powershell
+npm run build:client
+```
+
+`npm test` 的第一项会检查产物与片段是否一致，不一致直接失败——这样不会
+出现「改了片段但忘了重新生成」的静默错误。
+
+片段按文件名排序拼接，顺序即语义顺序（`00-boot.js` → `99-wiring.js`）。
+新增片段时在编号中间留空档。
+
 ---
 
 ## 开发
 
 ```powershell
-npm test              # 11 组测试 + 可达性审计
+npm test              # 42 组测试 + 可达性审计
+npm run build:client  # 片段 → client.js
 npm run test:refspec  # 推送 refspec 行为（需要 git 可执行）
 ```
 

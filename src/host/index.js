@@ -117,13 +117,30 @@ import {
   listWorkers,
   deleteWorker,
   listZones,
-  cfOverview,
   detectProjectKind,
   collectUploadFiles,
   createPagesDeployment,
   resolveWorkerMain,
   deployWorkerModule,
   dashUrl,
+  DNS_RECORD_TYPES,
+  listDnsRecords,
+  createDnsRecord,
+  updateDnsRecord,
+  deleteDnsRecord,
+  getZoneDetail,
+  purgeZoneCache,
+  setDevelopmentMode,
+  listPagesDeploymentsDetailed,
+  rollbackPagesDeployment,
+  deletePagesDeployment,
+  listPagesEnvVars,
+  patchPagesEnvVars,
+  listWorkerRoutes,
+  createWorkerRoute,
+  deleteWorkerRoute,
+  fetchUsage,
+  cfDashboard,
 } from './cloudflare.js';
 
 // Robust Service base class fallback: the same technique the reference plugin
@@ -2124,7 +2141,7 @@ export class GithubLinkHost extends ServiceClass {
         return { action, ...data };
       }
       case 'overview': {
-        const data = await this.cloudflareOverview();
+        const data = await this.cloudflareDashboard();
         return { action, ...data };
       }
       case 'projects': {
@@ -2137,6 +2154,22 @@ export class GithubLinkHost extends ServiceClass {
       }
       case 'zones': {
         const data = await this.cloudflareZones();
+        return { action, ...data };
+      }
+      case 'routes': {
+        const data = await this.cloudflareRoutes();
+        return { action, ...data };
+      }
+      case 'usage': {
+        const data = await this.cloudflareUsage();
+        return { action, ...data };
+      }
+      case 'dns': {
+        const zoneId = optionalString(args?.zoneId);
+        if (!zoneId) {
+          throw httpError(400, 'BAD_REQUEST', 'dns 需要 zoneId；请先用 zones 取得域名 id。');
+        }
+        const data = await this.cloudflareDnsList({ zoneId });
         return { action, ...data };
       }
       case 'detect': {
@@ -3644,21 +3677,6 @@ export class GithubLinkHost extends ServiceClass {
   }
 
   /**
-   * `GET /cf/overview` — 设置页项目概览卡的数据源。
-   * @returns {Promise<object>}
-   */
-  async cloudflareOverview() {
-    const { account, accountId } = await this.#cloudflareContext();
-    const result = await cfOverview(this.#cloudflareCredential(account), accountId);
-    await this.#store.touchCloudflareAccount(account.id);
-    return {
-      accountId,
-      accountName: account.accountName || accountId,
-      ...result,
-    };
-  }
-
-  /**
    * `GET /cf/projects` — Pages 项目列表。
    * @returns {Promise<object>}
    */
@@ -3978,6 +3996,340 @@ export class GithubLinkHost extends ServiceClass {
   }
 
   /**
+   * `POST /cf/worker/init` — 在当前目录生成一个最小可部署的 Worker 项目。
+   *
+   * 只写两个文件：`wrangler.toml` 与 `src/index.js`。已存在同名文件时
+   * **不覆盖**，而是返回已存在清单，避免毁掉用户手写的内容。
+   *
+   * @param {object} body `{ path, name? }`
+   * @returns {Promise<{created: string[], skipped: string[], name: string}>}
+   */
+  async cloudflareWorkerInit(body) {
+    const dir = requireString(body, 'path', '目录路径');
+    const { readFile: readF, writeFile: writeF, mkdir: mkdirF } = await import('node:fs/promises');
+    const { join } = await import('node:path');
+
+    // 名字默认取目录名，规范成 Cloudflare 允许的形态（字母数字与连字符）。
+    const fallback = dir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || 'my-worker';
+    const rawName = optionalString(body.name) ?? fallback;
+    const name = rawName.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'my-worker';
+
+    const files = {
+      'wrangler.toml': [
+        `name = "${name}"`,
+        'main = "src/index.js"',
+        'compatibility_date = "' + new Date().toISOString().slice(0, 10) + '"',
+        '',
+      ].join('\n'),
+      'src/index.js': [
+        'export default {',
+        '  async fetch(request, env, ctx) {',
+        '    return new Response("Hello from ' + name + '!", {',
+        '      headers: { "content-type": "text/plain; charset=utf-8" },',
+        '    });',
+        '  },',
+        '};',
+        '',
+      ].join('\n'),
+    };
+
+    const created = [];
+    const skipped = [];
+    for (const [rel, content] of Object.entries(files)) {
+      const abs = join(dir, rel);
+      let exists = false;
+      try {
+        await readF(abs, 'utf8');
+        exists = true;
+      } catch { exists = false; }
+      if (exists) { skipped.push(rel); continue; }
+      try {
+        await mkdirF(join(dir, rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '.'), { recursive: true });
+        await writeF(abs, content, 'utf8');
+        created.push(rel);
+      } catch (error) {
+        throw httpError(500, 'INTERNAL', `写入 ${rel} 失败：${error.message}`);
+      }
+    }
+    return { created, skipped, name };
+  }
+
+  /* ---------------- Cloudflare：域名与 DNS ---------------- */
+
+  /**
+   * `GET /cf/zones/detail?zoneId=` — 域名详情。
+   * @param {{zoneId: string}} query
+   * @returns {Promise<object>}
+   */
+  async cloudflareZoneDetail(query) {
+    const { account, accountId } = await this.#cloudflareContext();
+    const zoneId = requireString(query, 'zoneId', '域名 id');
+    const zone = await getZoneDetail(this.#cloudflareCredential(account), zoneId);
+    await this.#store.touchCloudflareAccount(account.id);
+    return { zone, accountId };
+  }
+
+  /**
+   * `GET /cf/dns?zoneId=&type=&name=` — DNS 记录列表。
+   * @param {{zoneId: string, type?: string, name?: string}} query
+   * @returns {Promise<object>}
+   */
+  async cloudflareDnsList(query) {
+    const { account } = await this.#cloudflareContext();
+    const zoneId = requireString(query, 'zoneId', '域名 id');
+    const result = await listDnsRecords(this.#cloudflareCredential(account), zoneId, {
+      type: optionalString(query.type),
+      name: optionalString(query.name),
+    });
+    await this.#store.touchCloudflareAccount(account.id);
+    return { ...result, types: DNS_RECORD_TYPES };
+  }
+
+  /**
+   * `POST /cf/dns/create` — 新增 DNS 记录。
+   * @param {object} body `{ zoneId, type, name, content, ttl?, proxied?, priority? }`
+   * @returns {Promise<object>}
+   */
+  async cloudflareDnsCreate(body) {
+    const { account } = await this.#cloudflareContext();
+    const zoneId = requireString(body, 'zoneId', '域名 id');
+    const record = await createDnsRecord(this.#cloudflareCredential(account), zoneId, {
+      type: requireString(body, 'type', '记录类型'),
+      name: requireString(body, 'name', '记录名称'),
+      content: requireString(body, 'content', '记录内容'),
+      ttl: Number.isFinite(body.ttl) ? Number(body.ttl) : 1,
+      proxied: optionalBool(body.proxied, false),
+      priority: Number.isFinite(body.priority) ? Number(body.priority) : undefined,
+    });
+    await this.#store.touchCloudflareAccount(account.id);
+    return { record };
+  }
+
+  /**
+   * `POST /cf/dns/update` — 修改 DNS 记录。
+   * @param {object} body `{ zoneId, recordId, ...patch }`
+   * @returns {Promise<object>}
+   */
+  async cloudflareDnsUpdate(body) {
+    const { account } = await this.#cloudflareContext();
+    const zoneId = requireString(body, 'zoneId', '域名 id');
+    const recordId = requireString(body, 'recordId', '记录 id');
+    const patch = {};
+    if (body.type !== undefined) patch.type = body.type;
+    if (body.name !== undefined) patch.name = body.name;
+    if (body.content !== undefined) patch.content = body.content;
+    if (body.ttl !== undefined) patch.ttl = Number(body.ttl);
+    if (body.proxied !== undefined) patch.proxied = optionalBool(body.proxied, false);
+    if (body.priority !== undefined) patch.priority = Number(body.priority);
+    const record = await updateDnsRecord(this.#cloudflareCredential(account), zoneId, recordId, patch);
+    await this.#store.touchCloudflareAccount(account.id);
+    return { record };
+  }
+
+  /**
+   * `POST /cf/dns/delete` — 删除 DNS 记录，需 `confirm: true`。
+   * @param {object} body `{ zoneId, recordId, confirm }`
+   * @returns {Promise<{deleted: boolean}>}
+   */
+  async cloudflareDnsDelete(body) {
+    const { account } = await this.#cloudflareContext();
+    const zoneId = requireString(body, 'zoneId', '域名 id');
+    const recordId = requireString(body, 'recordId', '记录 id');
+    if (optionalBool(body.confirm, false) !== true) {
+      throw httpError(409, 'CONFLICT', '删除 DNS 记录会立即影响域名解析，请确认后再执行（confirm: true）。');
+    }
+    const result = await deleteDnsRecord(this.#cloudflareCredential(account), zoneId, recordId);
+    await this.#store.touchCloudflareAccount(account.id);
+    return result;
+  }
+
+  /**
+   * `POST /cf/zones/purge` — 清除域名缓存。
+   * @param {object} body `{ zoneId }`
+   * @returns {Promise<object>}
+   */
+  async cloudflareZonePurge(body) {
+    const { account } = await this.#cloudflareContext();
+    const zoneId = requireString(body, 'zoneId', '域名 id');
+    const result = await purgeZoneCache(this.#cloudflareCredential(account), zoneId);
+    await this.#store.touchCloudflareAccount(account.id);
+    return result;
+  }
+
+  /**
+   * `POST /cf/zones/development` — 开关开发模式。
+   * @param {object} body `{ zoneId, enabled }`
+   * @returns {Promise<object>}
+   */
+  async cloudflareZoneDevelopment(body) {
+    const { account } = await this.#cloudflareContext();
+    const zoneId = requireString(body, 'zoneId', '域名 id');
+    if (typeof body.enabled !== 'boolean') {
+      throw httpError(400, 'BAD_REQUEST', 'enabled 必须是布尔值');
+    }
+    const result = await setDevelopmentMode(this.#cloudflareCredential(account), zoneId, body.enabled);
+    await this.#store.touchCloudflareAccount(account.id);
+    return result;
+  }
+
+  /* ---------------- Cloudflare：部署历史与回滚 ---------------- */
+
+  /**
+   * `GET /cf/projects/deployments?name=` — 部署历史。
+   * @param {{name: string}} query
+   * @returns {Promise<object>}
+   */
+  async cloudflareProjectDeployments(query) {
+    const { account, accountId } = await this.#cloudflareContext();
+    const name = requireString(query, 'name', '项目名');
+    const items = await listPagesDeploymentsDetailed(this.#cloudflareCredential(account), accountId, name);
+    await this.#store.touchCloudflareAccount(account.id);
+    return { items, project: name };
+  }
+
+  /**
+   * `POST /cf/projects/rollback` — 回滚到指定部署。
+   * @param {object} body `{ name, deploymentId }`
+   * @returns {Promise<object>}
+   */
+  async cloudflareProjectRollback(body) {
+    const { account, accountId } = await this.#cloudflareContext();
+    const name = requireString(body, 'name', '项目名');
+    const deploymentId = requireString(body, 'deploymentId', '部署 id');
+    const deployment = await rollbackPagesDeployment(
+      this.#cloudflareCredential(account), accountId, name, deploymentId,
+    );
+    await this.#store.touchCloudflareAccount(account.id);
+    return { deployment };
+  }
+
+  /**
+   * `POST /cf/projects/deployments/delete` — 删除一次部署，需 `confirm: true`。
+   * @param {object} body `{ name, deploymentId, confirm }`
+   * @returns {Promise<{deleted: boolean}>}
+   */
+  async cloudflareProjectDeploymentDelete(body) {
+    const { account, accountId } = await this.#cloudflareContext();
+    const name = requireString(body, 'name', '项目名');
+    const deploymentId = requireString(body, 'deploymentId', '部署 id');
+    if (optionalBool(body.confirm, false) !== true) {
+      throw httpError(409, 'CONFLICT', '删除部署会移除这次的构建产物与预览地址，请确认后再执行（confirm: true）。');
+    }
+    const result = await deletePagesDeployment(
+      this.#cloudflareCredential(account), accountId, name, deploymentId,
+    );
+    await this.#store.touchCloudflareAccount(account.id);
+    return result;
+  }
+
+  /* ---------------- Cloudflare：环境变量 ---------------- */
+
+  /**
+   * `GET /cf/projects/env?name=` — 环境变量（值被 Cloudflare 隐藏）。
+   * @param {{name: string}} query
+   * @returns {Promise<object>}
+   */
+  async cloudflareProjectEnv(query) {
+    const { account, accountId } = await this.#cloudflareContext();
+    const name = requireString(query, 'name', '项目名');
+    const result = await listPagesEnvVars(this.#cloudflareCredential(account), accountId, name);
+    await this.#store.touchCloudflareAccount(account.id);
+    return result;
+  }
+
+  /**
+   * `POST /cf/projects/env` — 写入环境变量。
+   * @param {object} body `{ name, vars: Record<string, {value, type?}> }`
+   * @returns {Promise<object>}
+   */
+  async cloudflareProjectEnvSave(body) {
+    const { account, accountId } = await this.#cloudflareContext();
+    const name = requireString(body, 'name', '项目名');
+    if (!body.vars || typeof body.vars !== 'object' || Array.isArray(body.vars)) {
+      throw httpError(400, 'BAD_REQUEST', 'vars 必须是键值对象');
+    }
+    const result = await patchPagesEnvVars(
+      this.#cloudflareCredential(account), accountId, name, body.vars,
+    );
+    await this.#store.touchCloudflareAccount(account.id);
+    return result;
+  }
+
+  /* ---------------- Cloudflare：Worker 详情与路由 ---------------- */
+
+  /**
+   * `GET /cf/routes` — Worker 路由列表。
+   * @returns {Promise<object>}
+   */
+  async cloudflareRoutes() {
+    const { account, accountId } = await this.#cloudflareContext();
+    const items = await listWorkerRoutes(this.#cloudflareCredential(account), accountId);
+    await this.#store.touchCloudflareAccount(account.id);
+    return { items, accountId };
+  }
+
+  /**
+   * `POST /cf/routes/create` — 新增 Worker 路由。
+   * @param {object} body `{ pattern, script }`
+   * @returns {Promise<object>}
+   */
+  async cloudflareRouteCreate(body) {
+    const { account, accountId } = await this.#cloudflareContext();
+    const pattern = requireString(body, 'pattern', '路由 pattern');
+    const script = requireString(body, 'script', 'Worker 名');
+    const route = await createWorkerRoute(
+      this.#cloudflareCredential(account), accountId, optionalString(body.zoneId) ?? '', pattern, script,
+    );
+    await this.#store.touchCloudflareAccount(account.id);
+    return { route };
+  }
+
+  /**
+   * `POST /cf/routes/delete` — 删除 Worker 路由，需 `confirm: true`。
+   * @param {object} body `{ routeId, confirm }`
+   * @returns {Promise<{deleted: boolean}>}
+   */
+  async cloudflareRouteDelete(body) {
+    const { account, accountId } = await this.#cloudflareContext();
+    const routeId = requireString(body, 'routeId', '路由 id');
+    if (optionalBool(body.confirm, false) !== true) {
+      throw httpError(409, 'CONFLICT', '删除 Worker 路由会立即停止该路径的转发，请确认后再执行（confirm: true）。');
+    }
+    const result = await deleteWorkerRoute(this.#cloudflareCredential(account), accountId, routeId);
+    await this.#store.touchCloudflareAccount(account.id);
+    return result;
+  }
+
+  /* ---------------- Cloudflare：用量与仪表盘 ---------------- */
+
+  /**
+   * `GET /cf/usage` — 账号用量（请求数/错误数）。
+   * @returns {Promise<object>}
+   */
+  async cloudflareUsage() {
+    const { account, accountId } = await this.#cloudflareContext();
+    const result = await fetchUsage(this.#cloudflareCredential(account), accountId);
+    // 用量读取失败不算「用过」，但也不该报错。
+    if (result.unavailable !== true) await this.#store.touchCloudflareAccount(account.id);
+    return result;
+  }
+
+  /**
+   * `GET /cf/dashboard` — 设置页多卡信息面板的数据源。
+   * @returns {Promise<object>}
+   */
+  async cloudflareDashboard() {
+    const { account, accountId } = await this.#cloudflareContext();
+    const result = await cfDashboard(this.#cloudflareCredential(account), accountId);
+    await this.#store.touchCloudflareAccount(account.id);
+    return {
+      accountId,
+      accountName: account.accountName || accountId,
+      ...result,
+    };
+  }
+
+  /**
    * The host `llm` service, when this composition has one.
    * @returns {object|undefined}
    */
@@ -4122,7 +4474,6 @@ function buildRoutes(host) {
     post('/cf/account/active', async ({ body }) => ({ data: await host.cloudflareAccountActive(body) })),
     post('/cf/account/select', async ({ body }) => ({ data: await host.cloudflareAccountSelect(body) })),
     get('/cf/accounts/list', async () => ({ data: await host.cloudflareAccountList() })),
-    get('/cf/overview', async () => ({ data: await host.cloudflareOverview() })),
     get('/cf/projects', async () => ({ data: await host.cloudflareProjects() })),
     post('/cf/projects/create', async ({ body }) => ({ data: await host.cloudflareProjectCreate(body) })),
     post('/cf/projects/delete', async ({ body }) => ({ data: await host.cloudflareProjectDelete(body) })),
@@ -4132,6 +4483,29 @@ function buildRoutes(host) {
     get('/cf/detect', async ({ query }) => ({ data: await host.cloudflareDetect({ path: query('path') }) })),
     post('/cf/deploy', async ({ body }) => ({ data: await host.cloudflareDeploy(body) })),
     post('/cf/review', async ({ body }) => ({ data: await host.cloudflareReview(body) })),
+    // Cloudflare：域名与 DNS
+    get('/cf/zones/detail', async ({ query }) => ({ data: await host.cloudflareZoneDetail({ zoneId: query('zoneId') }) })),
+    post('/cf/worker/init', async ({ body }) => ({ data: await host.cloudflareWorkerInit(body) })),
+    get('/cf/dns', async ({ query }) => ({ data: await host.cloudflareDnsList({ zoneId: query('zoneId'), type: query('type'), name: query('name') }) })),
+    post('/cf/dns/create', async ({ body }) => ({ data: await host.cloudflareDnsCreate(body) })),
+    post('/cf/dns/update', async ({ body }) => ({ data: await host.cloudflareDnsUpdate(body) })),
+    post('/cf/dns/delete', async ({ body }) => ({ data: await host.cloudflareDnsDelete(body) })),
+    post('/cf/zones/purge', async ({ body }) => ({ data: await host.cloudflareZonePurge(body) })),
+    post('/cf/zones/development', async ({ body }) => ({ data: await host.cloudflareZoneDevelopment(body) })),
+    // Cloudflare：部署历史与回滚
+    get('/cf/projects/deployments', async ({ query }) => ({ data: await host.cloudflareProjectDeployments({ name: query('name') }) })),
+    post('/cf/projects/rollback', async ({ body }) => ({ data: await host.cloudflareProjectRollback(body) })),
+    post('/cf/projects/deployments/delete', async ({ body }) => ({ data: await host.cloudflareProjectDeploymentDelete(body) })),
+    // Cloudflare：环境变量
+    get('/cf/projects/env', async ({ query }) => ({ data: await host.cloudflareProjectEnv({ name: query('name') }) })),
+    post('/cf/projects/env', async ({ body }) => ({ data: await host.cloudflareProjectEnvSave(body) })),
+    // Cloudflare：Worker 详情与路由
+    get('/cf/routes', async () => ({ data: await host.cloudflareRoutes() })),
+    post('/cf/routes/create', async ({ body }) => ({ data: await host.cloudflareRouteCreate(body) })),
+    post('/cf/routes/delete', async ({ body }) => ({ data: await host.cloudflareRouteDelete(body) })),
+    // Cloudflare：用量与仪表盘
+    get('/cf/usage', async () => ({ data: await host.cloudflareUsage() })),
+    get('/cf/dashboard', async () => ({ data: await host.cloudflareDashboard() })),
     get('/diagnostics', async () => ({ data: await host.diagnostics() })),
     post('/accounts/token', async ({ body }) => ({ data: await host.addTokenAccount(body) })),
     post('/accounts/device/start', async () => ({ data: await host.deviceStart() })),
@@ -4416,6 +4790,10 @@ const TOOL_PARAMETERS = {
       type: 'string',
       description: 'review 时的额外审查要求。',
     },
+    zoneId: {
+      type: 'string',
+      description: 'dns 时的域名 id（可先用 zones 列表取得）。',
+    },
   },
   required: ['action'],
 };
@@ -4577,8 +4955,8 @@ const CF_TOOL_PARAMETERS = {
   properties: {
     action: {
       type: 'string',
-      enum: ['accounts', 'overview', 'projects', 'workers', 'zones', 'detect', 'deploy', 'review'],
-      description: '要执行的操作：accounts（已登录 Cloudflare 账号）、overview（账户概览）、projects（Pages 项目）、workers（Workers 列表）、zones（域名）、detect（探测目录类型）、deploy（部署 Pages/Worker）、review（部署前审查）。',
+      enum: ['accounts', 'overview', 'projects', 'workers', 'zones', 'routes', 'dns', 'usage', 'detect', 'deploy', 'review'],
+      description: '要执行的操作：accounts（已登录账号）、overview（资源概览）、projects（Pages 项目）、workers（Workers）、zones（域名）、routes（Worker 路由）、dns（域名的 DNS 记录，需传 zoneId）、usage（用量）、detect（探测目录）、deploy（部署）、review（部署前审查）。',
     },
     path: {
       type: 'string',
@@ -4649,6 +5027,20 @@ function renderCloudflareResult(value) {
     const items = value.items ?? [];
     if (items.length === 0) return '【zones】没有域名。';
     return ['【zones】'].concat(items.map((z) => `  ${z.name}（${z.status}）`)).join('\n');
+  }
+  if (action === 'routes') {
+    const items = value.items ?? [];
+    if (items.length === 0) return '【routes】没有 Worker 路由。';
+    return ['【routes】'].concat(items.map((r) => `  ${r.pattern} → ${r.script}`)).join('\n');
+  }
+  if (action === 'dns') {
+    const items = value.items ?? [];
+    if (items.length === 0) return '【dns】这个域名没有 DNS 记录。';
+    return ['【dns】'].concat(items.map((r) => `  ${r.type} ${r.name} → ${r.content}${r.proxied ? '（已代理）' : ''}`)).join('\n');
+  }
+  if (action === 'usage') {
+    if (value.unavailable === true) return '【usage】用量数据不可用：' + (value.message || '');
+    return `【usage】Worker 请求 ${value.workers?.requests ?? 0}（错误 ${value.workers?.errors ?? 0}）· Pages 函数 ${value.pagesFunctions?.requests ?? 0}`;
   }
   if (action === 'detect') {
     if (!value.kind) return '【detect】这个目录既不是 Pages 静态产物，也不是 Worker 项目。';

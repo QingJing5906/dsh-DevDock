@@ -79,11 +79,26 @@ const check = (label, ok, detail) => checks.push({ label, ok: Boolean(ok), detai
 /* ---- 4. 路由齐全 ---- */
 {
   const routes = [
+    // 账号
     "get('/cf/accounts'", "post('/cf/account'", "post('/cf/account/remove'",
     "post('/cf/account/active'", "post('/cf/account/select'", "get('/cf/accounts/list'",
-    "get('/cf/overview'", "get('/cf/projects'", "post('/cf/projects/create'",
-    "post('/cf/projects/delete'", "get('/cf/workers'", "post('/cf/workers/delete'",
-    "get('/cf/zones'", "get('/cf/detect'", "post('/cf/deploy'", "post('/cf/review'",
+    // 资源
+    "get('/cf/projects'", "post('/cf/projects/create'", "post('/cf/projects/delete'",
+    "get('/cf/workers'", "post('/cf/workers/delete'",
+    "get('/cf/zones'", "get('/cf/routes'",
+    // 部署
+    "get('/cf/detect'", "post('/cf/deploy'", "post('/cf/review'",
+    "get('/cf/projects/deployments'", "post('/cf/projects/rollback'",
+    "post('/cf/projects/deployments/delete'",
+    // 域名与 DNS
+    "get('/cf/zones/detail'", "get('/cf/dns'", "post('/cf/dns/create'",
+    "post('/cf/dns/update'", "post('/cf/dns/delete'",
+    "post('/cf/zones/purge'", "post('/cf/zones/development'",
+    // 环境变量与路由
+    "get('/cf/projects/env'", "post('/cf/projects/env'",
+    "post('/cf/routes/create'", "post('/cf/routes/delete'",
+    // 初始化与仪表盘
+    "post('/cf/worker/init'", "get('/cf/usage'", "get('/cf/dashboard'",
   ];
   for (const r of routes) {
     check('路由存在 ' + r, host.includes(r), r);

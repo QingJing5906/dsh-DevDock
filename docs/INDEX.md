@@ -1,0 +1,111 @@
+# DevDock 开发索引
+
+> 每个平台一个独立对话时，先读这里再读对应的包文档。
+> 这样每次开发只需要加载自己关心的那部分上下文，不必读完整个仓库。
+
+---
+
+## 按任务找文档
+
+| 我要做什么 | 读这个 | 代码在哪 |
+|---|---|---|
+| 改内核（存储、工具聚合、平台协议） | [core/README](../dsh-devdock-core/README.md) | `dsh-devdock-core/` |
+| 改 GitHub 相关功能 | [github/README](../dsh-devdock-github/README.md) | `dsh-devdock-github/` |
+| 改 npm 相关功能 | [npm/README](../dsh-devdock-npm/README.md) | `dsh-devdock-npm/` |
+| 改 Cloudflare 相关功能 | [cloudflare/README](../dsh-devdock-cloudflare/README.md) | `dsh-devdock-cloudflare/` |
+| 新增一个平台插件 | [CONTRIBUTING](./CONTRIBUTING.md) | — |
+| 理解为什么这样分层 | [ARCHITECTURE](./ARCHITECTURE.md) | — |
+| 改 Host ⇄ Client 的接口 | [CONTRACT](../dsh-devdock/CONTRACT.md) | 两个半边都要改 |
+
+---
+
+## 包一览
+
+| 包 | 职责 | 典型改动入口 |
+|---|---|---|
+| `dsh-devdock-core` | 数据存储、共享 UI、`devdock` 工具、平台协议 | `src/contract.js`、`src/host/index.js` |
+| `dsh-devdock-github` | 多账号、仓库管理、工作区 Git、推送前审查 | `src/host/platform.js`、`client.js` |
+| `dsh-devdock-npm` | 账号、包的浏览、打包、发布、发布前审查 | `src/host/platform.js`、`client.js` |
+| `dsh-devdock-cloudflare` | Pages/Workers/域名与 DNS、部署、审查、用量 | `src/host/platform.js`、`client.js` |
+| `dsh-devdock` | 元包：只声明依赖，不含业务代码 | `package.json` |
+
+---
+
+## 每次开发的最小上下文
+
+**只改一个平台时，需要读的只有三处：**
+
+1. 该包的 `README.md`（约定与注意事项）
+2. 该包的 `src/host/platform.js`（对模型与界面的方法）
+3. [ARCHITECTURE](./ARCHITECTURE.md) 的「三个必须遵守的约束」一节
+
+**不需要读**：其他平台的任何文件。这正是拆包的目的。
+
+### 元包的客户端已经按片段拆开
+
+`dsh-devdock/client.js`（13000 行）是**产物**，源码在 `src/client/*.js`。
+改界面时只读自己那个片段即可：
+
+| 改什么 | 读哪个片段 |
+|---|---|
+| 文案 | `src/client/10-copy.js` |
+| 请求层 | `src/client/20-http.js` |
+| 样式表 | `src/client/30-styles.js` |
+| 基础控件 | `src/client/45-controls.js` |
+| 设置页 | `src/client/60-settings.js` |
+| 平台切换 / 密度 | `src/client/65-platform-switch.js` |
+| 项目审查 | `src/client/72-review.js` |
+| npm 各处界面 | `src/client/70/74/76/78/80/82/89/90/91-*.js` |
+| Cloudflare 各处界面 | `src/client/85/86/87-cf-*.js` |
+| 仓库页 / Git 表单 / 工作区标签 | `src/client/92/93/94-*.js` |
+| 界面注册（`apply`） | `src/client/99-wiring.js` |
+
+改完必须 `npm run build:client`；`npm test` 的第一项就会检查产物与片段一致。
+
+
+**改内核时反过来**：内核的任何改动都会影响所有平台，改完必须跑
+`dsh-devdock-core/tests/` 与至少一个平台包的测试。
+
+---
+
+## 常用命令
+
+```powershell
+# 改完客户端片段后重新生成 client.js
+cd dsh-devdock; npm run build:client
+
+# 只校验产物是否与片段一致（不写文件）
+cd dsh-devdock; node scripts/build-client.mjs --check
+
+# 内核测试
+cd dsh-devdock-core; npm test
+
+# 单个平台测试
+cd dsh-devdock-cloudflare; npm test
+cd dsh-devdock-github; npm test
+cd dsh-devdock-npm; npm test
+
+# 全量（元包）
+cd dsh-devdock; npm test
+```
+
+---
+
+## 目录速查
+
+```
+github管理插件/
+├── dsh-devdock-core/
+│   ├── src/contract.js          ← 平台协议（最重要）
+│   ├── src/host/index.js        ← 内核服务与工具聚合
+│   ├── src/host/errors.js       ← 共享错误类型
+│   ├── src/host/store.js        ← 持久化
+│   ├── src/host/review.js       ← 审查引擎
+│   ├── src/host/git.js          ← Git 命令封装
+│   └── client.js                ← 共享 UI 组件
+├── dsh-devdock-github/          ← GitHub 平台
+├── dsh-devdock-npm/             ← npm 平台
+├── dsh-devdock-cloudflare/      ← Cloudflare 平台
+├── dsh-devdock/                 ← 元包 + 契约文档
+└── docs/                        ← 你正在读的这套文档
+```
