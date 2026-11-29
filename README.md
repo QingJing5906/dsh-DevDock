@@ -26,25 +26,17 @@ DevDock 从单体插件拆成**一个内核 + 三个平台插件 + 一个可选�
 只想要 npm？装 `dsh-devdock-core` + `dsh-devdock-npm` 即可，不必带上 GitHub 与 Cloudflare。
 再装上 `dsh-devdock-review` 就能用发布前审查；不装的话那个入口是灰色并提示去装。
 
-### 两条安装路线互斥，不要混装
+### 两条安装路线
 
-| 路线 | 装什么 |
-|---|---|
-| **全量安装**（推荐给个人使用） | 只装 `dsh-devdock` |
-| **按需安装** | `dsh-devdock-core` + 想要的平台插件（+ 需要时 `dsh-devdock-review`） |
+| 路线 | 装什么 | 效果 |
+|---|---|---|
+| **全量安装**（推荐给个人使用） | 只装 `dsh-devdock` | npm 自动装出内核 + 四个平台插件 |
+| **按需安装** | `dsh-devdock-core` + 想要的平台插件（+ 需要时 `dsh-devdock-review`） | 只装你挑的那几个 |
 
-**不要同时装 `dsh-devdock` 和任何独立的平台插件**：全量包自带三个平台的实现，
-独立包经内核注册的是同一批平台 id，后注册的会顶掉先注册的。
-
-两个平台的表现不完全一样：
-
-| 组合 | 后果 |
-|---|---|
-| `dsh-devdock` + `dsh-devdock-npm` | **注册失败**：路径完全相同（`/api/push/npm/*`），撞重复路径检查 |
-| `dsh-devdock` + `dsh-devdock-github` | 不撞路径（全量 `/api/push/repos` vs 独立 `/api/push/github/repos`），但同 id 平台会被替换 |
-| `dsh-devdock` + `dsh-devdock-cloudflare` | 同 github：路径不同前缀（`/api/push/cf/*` vs `/api/push/cloudflare/cf/*`），同 id 被替换 |
-
-无论哪种，**都不会让插件崩掉**，但界面会重复或消失。装之前先决定走哪条路。
+本包 v3 起是**纯聚合包**：它自己不实现任何功能，只声明对五个子包的依赖。
+所以「全量安装」和「按需安装」不再互斥——`dsh-devdock` 装出来的就是这五个
+子包，你再多装一个 `dsh-devdock-npm` 也只是让 npm 去重成同一个包，不会出现
+旧版的路径冲突或界面重复。
 
 - 架构与分层理由：[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
 - 各包开发索引：[docs/INDEX.md](./docs/INDEX.md)

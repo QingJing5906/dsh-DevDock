@@ -2,6 +2,37 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [3.0.0] - 2026-11-29
+
+**元包从完整单体实现改成纯依赖聚合包**。这是生态拆分的收尾：此前四个平台已
+各自独立成包，但「全量安装」与「按需安装」还是两条并行的代码路径；本版把
+元包退成「只声明依赖」，全量安装就是真正意义上的「装出那五个子包」。
+
+### 变化
+
+- **`dsh-devdock` 不再自带实现**：删除 `src/`（Host 半边）、`client.js`
+  （浏览器半边）、全部旧测试（711 项行为断言不再适用）。
+- **`dependencies` 声明五个子包**：`dsh-devdock-core`、`dsh-devdock-github`、
+  `dsh-devdock-npm`、`dsh-devdock-cloudflare`、`dsh-devdock-review`，均 `^3.0.0`。
+  安装元包时 npm 自动装出全部子包。
+- **`index.js` 改为 no-op 聚合入口**：`inject: []`、`apply` 不挂载任何服务。
+  它只让「安装 dsh-devdock」这个动作成立，实际装配发生在 npm 安装阶段。
+- **patch 行改用独立 id `push-aggregate`**：不与五个子包已占用的 id 冲突。
+- **旧单体的「两条路线互斥」限制消失**：元包装出来的就是这五个子包，再多装
+  某个子包只是 npm 去重，不再有路径冲突或界面重复。
+
+### 测试
+
+- 旧 36 个套件（711 项断言）随实现一并删除，因为聚合包没有可测的运行时行为。
+- 新增 `tests/verify-aggregate.mjs`（24 项）：核对依赖齐全、不含旧实现文件、
+  入口 no-op、patch id 不冲突、仍是合法 bundle。
+
+### 迁移注意
+
+- 已安装旧版（≤2.9.0）的用户，其 profile 里 link 的是完整实现；升级到 3.0.0
+  后界面由新架构（内核 PanelHost + 平台面板）接管。账号数据仍在
+  `~/.dsh/push/state.json`，内核 store 读同一位置，无需重新登录。
+
 ## [2.9.0] - 2026-11-29
 
 生态拆分的**最后一块**：GitHub / Git 平台独立成 `dsh-devdock-github`。

@@ -1,7 +1,12 @@
-# dsh-push bundle patch.
+# dsh-devdock bundle patch — 全量安装入口。
 #
-# One row mounts the Host half. The browser half joins the Client module graph
-# through `dsh.client` + the "./client" export, so no second row is needed.
+# 本包是纯聚合：dependencies 声明了内核 + 四个平台插件，安装本包时
+# plugin-manager 会自动把它们选进 profile 并应用各自的 patch（每个子包自己的
+# cordis.patch.yml 里有它们的行）。
+#
+# 本行是 no-op Host 入口，只负责让「安装 dsh-devdock」这个动作成立。id 刻意
+# 不用子包已经占用的 push / push-github / push-npm / push-cloudflare /
+# push-review，避免任何 id 冲突。
 - insert:
-    - id: push
+    - id: push-aggregate
       name: dsh-devdock

@@ -1,95 +1,50 @@
-import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-
 /**
- * Node half of the dsh-push bundle — a BYTE-STABLE loader shim.
+ * DevDock · 全量安装入口（纯聚合包）。
  *
- * Mounted by the loader row `push` (see cordis.patch.yml) in the host
- * plane of the profile process. All real logic lives in ./src/host/index.js
- * ("the impl"); this file only loads it.
+ * 本包**不含任何实现**。它只做一件事：用 `dependencies` 声明内核与四个平台
+ * 插件，装 `dsh-devdock` 一个 = 全量安装。真正的界面与逻辑全部由下面的子包
+ * 提供：
  *
- * WHY THE IMPL IS IMPORTED THROUGH A CONTENT-HASHED URL:
+ *   - dsh-devdock-core         内核：存储 / 共享 UI / `devdock` 工具 / 能力总线
+ *   - dsh-devdock-github       GitHub / Git 平台
+ *   - dsh-devdock-npm          npm 平台
+ *   - dsh-devdock-cloudflare   Cloudflare 平台
+ *   - dsh-devdock-review       发布前审查（可选功能，其余平台探测它）
  *
- * Every in-process activation path — the market's hot mount (uninstall →
- * install), a loader entry update, a disable → enable cycle — imports the
- * package by the same module URL, so Node's ESM cache keeps returning the
- * FIRST module object this process ever loaded. A new version installed over a
- * running `dsh web` would therefore keep executing the OLD code, and one class
- * of bugs (stale routes, stale settings reads) would look like a live-reload
- * failure that only a restart fixes.
+ * 为什么还要保留一个 Host 行（而不是「零文件纯依赖」）：
  *
- *   - This file MUST NEVER CHANGE across versions. A cached old shim is
- *     harmless: its only job is to load the CURRENT impl from disk. Any change
- *     to this file itself needs a process restart to apply.
- *   - apply() imports the impl through `?v=<sha256-of-file>`, so identical
- *     content reuses the cached module and changed content gets a fresh URL —
- *     and therefore fresh code — in-process.
+ *   - DSH 的 bundle 机制以「声明了 `dsh.bundle` 的包」为粒度，安装时由
+ *     plugin-manager 的 reconcile 自动把 dependencies 里声明了 bundle 的子包
+ *     选进 profile 并应用它们的 patch。
+ *   - 但本包自己也必须是一个 bundle（有 patch、能被用户「安装」这个动作选中），
+ *     否则用户无法通过「安装 dsh-devdock」这一下触发整条依赖链的安装与选入。
+ *   - 因此本包提供一个 no-op Host 插件：apply 里什么都不做，只负责存在。
+ *     它用 `inject: []` 无任何依赖，绝不与子包抢服务名或路由。
  *
- * The impl module itself is re-imported on every mount; the routes and the
- * agent tool it registers are bound to the mounting fiber, so an unload
- * disposes them before the next mount registers them again.
+ * 字节稳定 shim 的策略这里**不需要**：本文件没有要热重载的实现模块，它
+ * 永远不变。改动本文件本身需要重启进程才能生效，这是可以接受的——聚合包的
+ * 入口本来就不承载逻辑。
  *
- * IMPORTANT — no `export default`. The loader's `unwrapExports` collapses
- * `exports.default ?? exports`, so a default export would discard the module
- * namespace and with it the named `inject` export, leaving the plugin mounted
- * with no dependencies: `apply()` would run before the host services exist and
- * the plugin would silently no-op. With the namespace preserved, cordis sees
- * `{ apply, inject }` and waits for `webServer` exactly like a published bundle.
+ * @module index.js
  */
 
-/** Implementation module, resolved next to this (possibly cached) shim. */
-const IMPL_URL = new URL('./src/host/index.js', import.meta.url);
-
 /**
- * Import the impl, cache-busted by its own content hash.
- *
- * Falls back to the plain URL when the file cannot be read, so the import
- * itself surfaces the real error instead of hiding it behind a stale cached
- * module. Import failures are never swallowed here: silently reusing old code
- * is the exact failure mode this shim exists to prevent.
- *
- * @returns {Promise<typeof import('./src/host/index.js')>}
- */
-async function loadImpl() {
-  let href = IMPL_URL.href;
-  try {
-    const bytes = await readFile(IMPL_URL);
-    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
-    href = `${IMPL_URL.href}?v=${hash}`;
-  } catch {
-    // Unreadable impl: fall back to the plain URL so the import can report it.
-  }
-  return await import(/* @vite-ignore */ href);
-}
-
-/**
- * Host services that must exist before `apply` runs.
- *
- * `webServer` is the only hard one: without it there is no HTTP API and no
- * plugin. `tools` is deliberately NOT listed — the agent tool is an optional
- * surface, so the impl acquires it through a nested `ctx.inject(['tools'])`
- * fiber, which keeps a composition without the tools service serving the panel
- * instead of never mounting at all.
- *
+ * 无任何宿主服务依赖。
  * @type {string[]}
  */
-export const inject = ['webServer'];
+export const inject = [];
 
 /**
- * Mount the host service. Runs only after the injected services are up.
+ * 纯聚合：什么都不挂载。
+ *
+ * 子包各自在自己的 `apply` 里通过 `inject: ['devdock']` 等内核服务，并在
+ * `ctx.get('devdock').registerPlatform(...)` 完成实际工作。本包的存在意义
+ * 只是让「安装 dsh-devdock」这一个动作触发 npm 把五个子包全部装出。
  *
  * @param {import('@deepseek-ai/cordis').Context} ctx
  * @returns {Promise<void>}
  */
 export async function apply(ctx) {
-  // Guard against a double mount: `githubLink` is this plugin's own service, so
-  // it cannot be declared in `inject`; ctx.get() is the non-throwing lookup.
-  if (ctx.get('githubLink')) return;
-  const mod = await loadImpl();
-  // Re-check after the await: a concurrent apply may have mounted meanwhile.
-  if (ctx.get('githubLink')) return;
-  // NOTE: deliberately NOT returned. A returned fiber is a thenable whose
-  // resolved value is the fiber object itself, which cordis's effect collector
-  // rejects with "Invalid effect" at boot.
-  ctx.plugin(mod.GithubLinkHost);
+  // 本包不贡献任何运行时行为。注释说明清楚，避免将来被当作「空实现忘了填」。
+  // 全量能力的装配发生在 npm 安装阶段（dependencies），不在运行时。
 }
