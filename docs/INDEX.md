@@ -13,6 +13,7 @@
 | 改 GitHub 相关功能 | [github/README](../dsh-devdock-github/README.md) | `dsh-devdock-github/` |
 | 改 npm 相关功能 | [npm/README](../dsh-devdock-npm/README.md) | `dsh-devdock-npm/` |
 | 改 Cloudflare 相关功能 | [cloudflare/README](../dsh-devdock-cloudflare/README.md) | `dsh-devdock-cloudflare/` |
+| 改审查功能 | [review/README](../dsh-devdock-review/README.md) | `dsh-devdock-review/` |
 | 新增一个平台插件 | [CONTRIBUTING](./CONTRIBUTING.md) | — |
 | 理解为什么这样分层 | [ARCHITECTURE](./ARCHITECTURE.md) | — |
 | 改 Host ⇄ Client 的接口 | [CONTRACT](../dsh-devdock/CONTRACT.md) | 两个半边都要改 |
@@ -23,10 +24,11 @@
 
 | 包 | 职责 | 典型改动入口 |
 |---|---|---|
-| `dsh-devdock-core` | 数据存储、共享 UI、`devdock` 工具、平台协议 | `src/contract.js`、`src/host/index.js` |
-| `dsh-devdock-github` | 多账号、仓库管理、工作区 Git、推送前审查 | `src/host/platform.js`、`client.js` |
-| `dsh-devdock-npm` | 账号、包的浏览、打包、发布、发布前审查 | `src/host/platform.js`、`client.js` |
-| `dsh-devdock-cloudflare` | Pages/Workers/域名与 DNS、部署、审查、用量 | `src/host/platform.js`、`client.js` |
+| `dsh-devdock-core` | 数据存储、共享 UI、`devdock` 工具、平台协议、能力总线 | `src/contract.js`、`src/host/index.js`、`client.js` |
+| `dsh-devdock-github` | 多账号、仓库管理、工作区 Git | `src/host/platform.js`、`client.js` |
+| `dsh-devdock-npm` | 账号、包的浏览、打包、发布 | `src/host/platform.js`、`client.js` |
+| `dsh-devdock-cloudflare` | Pages/Workers/域名与 DNS、部署、用量 | `src/host/platform.js`、`client.js` |
+| `dsh-devdock-review` | 发布前审查：git / npm 包 / 整个项目 | `src/host/platform.js`、`client.js` |
 | `dsh-devdock` | 元包：只声明依赖，不含业务代码 | `package.json` |
 
 ---
@@ -54,11 +56,14 @@
 | 基础控件 | `src/client/45-controls.js` |
 | 设置页 | `src/client/60-settings.js` |
 | 平台切换 / 密度 | `src/client/65-platform-switch.js` |
-| 项目审查 | `src/client/72-review.js` |
-| npm 各处界面 | `src/client/70/74/76/78/80/82/89/90/91-*.js` |
+| 可选功能探测 | `src/client/66-capabilities.js` |
+| npm 各处界面 | `src/client/70/76/78/80/82/89/90/91-*.js` |
 | Cloudflare 各处界面 | `src/client/85/86/87-cf-*.js` |
 | 仓库页 / Git 表单 / 工作区标签 | `src/client/92/93/94-*.js` |
 | 界面注册（`apply`） | `src/client/99-wiring.js` |
+
+> 审查对话框本体已迁到 `dsh-devdock-review/client.js`，元包只在 `66-capabilities.js`
+> 里探测它。所以元包里的 `72-review.js` / `74-npm-review.js` 只剩一句迁移说明。
 
 改完必须 `npm run build:client`；`npm test` 的第一项就会检查产物与片段一致。
 
@@ -84,6 +89,7 @@ cd dsh-devdock-core; npm test
 cd dsh-devdock-cloudflare; npm test
 cd dsh-devdock-github; npm test
 cd dsh-devdock-npm; npm test
+cd dsh-devdock-review; npm test   # 需要先设 npm_config_cache 指向工作区
 
 # 全量（元包）
 cd dsh-devdock; npm test
@@ -100,12 +106,14 @@ github管理插件/
 │   ├── src/host/index.js        ← 内核服务与工具聚合
 │   ├── src/host/errors.js       ← 共享错误类型
 │   ├── src/host/store.js        ← 持久化
-│   ├── src/host/review.js       ← 审查引擎
+│   ├── src/host/review.js       ← 扫描原语（Cloudflare 部署审查共用）
 │   ├── src/host/git.js          ← Git 命令封装
-│   └── client.js                ← 共享 UI 组件
+│   ├── src/host/npmcli.js       ← npm 命令封装（npm 平台与审查共用）
+│   └── client.js                ← 共享 UI 组件 + 面板注册表 + 能力总线
 ├── dsh-devdock-github/          ← GitHub 平台
 ├── dsh-devdock-npm/             ← npm 平台
 ├── dsh-devdock-cloudflare/      ← Cloudflare 平台
+├── dsh-devdock-review/          ← 发布前审查（可选功能）
 ├── dsh-devdock/                 ← 元包 + 契约文档
 └── docs/                        ← 你正在读的这套文档
 ```

@@ -74,24 +74,28 @@ const check = (label, ok, detail) => checks.push({ label, ok: Boolean(ok), detai
     extra.length ? `unimplemented: ${extra.join(', ')}` : 'all implemented');
 }
 
-/* ---- 2. the review tool asks, it does not run ---------------------- */
+/* ---- 2. 审查动作已迁走，元包的工具里不再有它 ---------------------- */
 {
-  // 1.0.1: an agent may no longer execute a review on its own. The tool
-  // records a request and the panel opens the dialog; the user decides what
-  // gets inspected. The old assertions here pinned the projection of a
-  // RESULT, which the tool no longer produces.
-  const toolCase = host.slice(
-    host.indexOf("case 'review': {"),
-    host.indexOf('default:', host.indexOf("case 'review': {")),
-  );
-  check('the review tool returns a request, not findings',
-    toolCase.includes('reviewRequest') && !toolCase.includes('findings'));
-  check('it does not call reviewRun directly', !toolCase.includes('reviewRun('));
-  check('a pending request is recorded', host.includes('#raiseReviewRequest('));
-  check('a duplicate request is refused', host.includes("status: 'already_pending'"));
-  check('leaving the dialog frees the slot',
-    host.includes('this.#reviewRequest = null;'));
+  // 审查由 dsh-devdock-review 的 `devdock` 工具提供，那里同样只能登记
+  // 请求、不能自行执行。元包这边要做的是**别再提供**这个 action——
+  // 否则模型会调用一个已经不存在的路径。
+  //
+  // 注意 `case 'review'` 还出现在 Cloudflare 的工具分派里（部署前审查是
+  // Cloudflare 自己的能力），所以判据是「github_link 的 action 枚举」而不是
+  // 「文件里有没有这个 case」。
+  check('github_link 的 action 枚举里没有 review',
+    !/enum: \['status'[^\]]*'review'/.test(host));
+  check('元包不再持有审查闸门实现', !host.includes('#raiseReviewRequest('));
+  check('元包不再持有待确认请求字段', !host.includes('#reviewRequest = null;'));
+  check('元包不再返回审查请求对象', !host.includes('reviewRequest: raised'));
+
+  // 它仍然持有审查**模型目录**——那是宿主 llm 服务的投影，Cloudflare 的
+  // 部署前审查在服务端直接调用它选模型，不需要走 HTTP。
+  check('元包保留 reviewModels 方法', host.includes('async reviewModels()'));
+  check('元包不再暴露它的路由', !host.includes("get('/review/models'"));
+  check('Cloudflare 的部署前审查仍在', host.includes('async cloudflareReview('));
 }
+
 /* ---- 3. git auth must use the scheme the transport accepts ---------- */
 {
   const env = authEnv('ghp_example_token_value_123456', {});

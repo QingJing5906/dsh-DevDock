@@ -334,53 +334,27 @@ function runApply(label) {
     /value: 'private'/.test(src) && /value: 'public'/.test(src));
 }
 
-/* --- Case 6: pre-push review UI (CONTRACT §3d) ---------------------- */
+/* --- Case 6: 审查入口是探测式的（审查已独立成插件） ------------------ */
 {
-  // The review flow is two dialogs and a result screen; these assertions pin
-  // the structure that makes it usable rather than testing pixels: the presets
-  // must be multi-select cards, only the card area may scroll, the custom
-  // prompt must be savable, and the confirmation must show what will run.
+  // 审查对话框本体已迁到 dsh-devdock-review，这里的职责变了：元包必须
+  // 在「没装审查插件」时给出**可读的灰色入口**，而不是白屏或隐藏按钮。
   const src = await readFile(clientPath, 'utf8');
 
-  check('review: a ReviewDialog component exists', /function ReviewDialog\(/.test(src));
-  check('review: a model picker exists', /function ModelPicker\(/.test(src));
+  check('review: 不再自带审查对话框', !/function ReviewDialog\(/.test(src));
+  check('review: 不再自带模型选择器', !/function ModelPicker\(/.test(src));
+  check('review: 不再调用审查路由', !src.includes("'/review/presets'")
+    && !src.includes("'/review/project'"));
 
-  // Three screens, each with its own marker.
-  check('review: the configure screen is present', src.includes("t('rvTitle')"));
-  check('review: the confirm screen is present', src.includes("t('rvConfirmTitle')"));
-  check('review: the result screen is present', src.includes("t('rvResult')"));
+  check('review: 通过能力总线探测', src.includes('useCapability(\'review\')'));
+  check('review: 能力总线是页面级的', src.includes('__DEVDOCK_CAPABILITIES_v1__'));
+  check('review: 有未安装时的灰色入口', /function FeatureMissing\(/.test(src));
+  check('review: 灰入口给出安装命令', src.includes("'npm i ' + props.packageName"));
+  check('review: 有可读的安装提示文案', src.includes('reviewNeedPlugin'));
 
-  // Multi-select preset cards, grouped by category.
-  check('review: presets render as selectable cards',
-    src.includes('dsh-push-rv-card') && src.includes("'aria-pressed'"));
-  check('review: cards are grouped by category', src.includes('dsh-push-rv-group'));
-  check('review: only the preset area scrolls', src.includes('dsh-push-rv-scroll'));
-
-  // Model + effort controls, and the host-derived effort scale.
-  check('review: the effort control can render as a slider', src.includes('dsh-push-rv-slider'));
-  check('review: the effort control falls back to a select',
-    src.includes('efforts.length >= 3'));
-  check('review: a host without models is handled',
-    src.includes("t('rvNoModels')"));
-
-  // Custom prompt + save-as-preset.
-  check('review: a custom prompt textarea exists', src.includes('dsh-push-rv-textarea'));
-  check('review: a prompt can be saved as a preset', src.includes("t('rvSavePreset')"));
-  check('review: saved presets can be deleted', src.includes("'/review/presets/delete'"));
-
-  // Every endpoint the flow needs.
-  for (const endpoint of ['/review/presets', '/review/models', '/review/project']) {
-    check(`review: calls ${endpoint}`, src.includes(`'${endpoint}'`));
-  }
-
-  // The confirm screen must be able to go BACK without losing state, and the
-  // push button must warn (not block) on blocker findings.
-  check('review: the confirm screen can return to configure', src.includes("t('rvBack')"));
-  check('review: blocker findings warn on the push button',
+  // 推送前的「审查」按钮在没装插件时不该让用户点了没反应。
+  check('review: 推送面板仍提供审查入口', src.includes('onReview:'));
+  check('review: 阻断级问题仍在推送按钮上提示',
     src.includes('reviewBlocked') && src.includes("severity === 'blocker'"));
-
-  // A degraded run must be explained, never presented as a clean pass.
-  check('review: a degraded run is disclosed', src.includes("t('rvDegraded')"));
 }
 
 /* --- Report --------------------------------------------------------- */

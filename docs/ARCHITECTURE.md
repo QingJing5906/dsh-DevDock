@@ -29,19 +29,22 @@ github管理插件/                      ← 会话工作区
 ├── dsh-devdock-github/              ← GitHub 平台插件
 ├── dsh-devdock-npm/                 ← npm 平台插件
 ├── dsh-devdock-cloudflare/          ← Cloudflare 平台插件
+├── dsh-devdock-review/              ← 发布前审查插件（可选功能）
 └── dsh-devdock/                     ← 元包（装它 = 全量安装）
 ```
 
 | 包名 | 角色 | 单独安装的意义 |
 |---|---|---|
-| `dsh-devdock-core` | 内核：数据、UI 基础件、Agent 接口、插件通信 | 只能打开空壳，提示未安装平台 |
+| `dsh-devdock-core` | 内核：数据、UI 基础件、Agent 接口、插件通信、能力总线 | 只能打开空壳，提示未安装平台 |
 | `dsh-devdock-github` | GitHub / Git 平台 | 装内核 + 它 = 只有 GitHub 能力 |
 | `dsh-devdock-npm` | npm 平台 | 装内核 + 它 = 只有 npm 能力 |
 | `dsh-devdock-cloudflare` | Cloudflare 平台 | 装内核 + 它 = 只有 Cloudflare 能力 |
+| `dsh-devdock-review` | 发布前审查（git / npm / 整个项目） | 可独立用；GitHub 与 npm 的审查入口探测它 |
 | `dsh-devdock` | 元包，只声明依赖 | 一次装全家桶（保持原有体验） |
 
 > **命名规则**：`dsh-devdock` 是元包（用户默认装这个）；`dsh-devdock-core` 是内核；
-> `dsh-devdock-<平台>` 是平台插件。这条规则是硬约定——见 [CONTRIBUTING](./CONTRIBUTING.md)。
+> `dsh-devdock-<平台>` 是平台插件。审查是**可选功能插件**，同样遵循 `dsh-devdock-<名>`。
+> 这条规则是硬约定——见 [CONTRIBUTING](./CONTRIBUTING.md)。
 
 ---
 
@@ -208,10 +211,11 @@ factory。内核的 factory 已注册，所以平台拿到的必然是就绪导�
 
 | 包 | 客户端状态 |
 |---|---|
-| `dsh-devdock-core` | ✅ `client.js` 已生成（共享件 + 注册表 + 三个入口，120 KB） |
-| `dsh-devdock-cloudflare` | ✅ `client.js` 已生成（三段界面 + 124 条文案，68 KB） |
+| `dsh-devdock-core` | ✅ `client.js` 已生成（共享件 + 注册表 + 三个入口 + 能力总线） |
+| `dsh-devdock-cloudflare` | ✅ `client.js` 已生成（三段界面 + 124 条文案） |
+| `dsh-devdock-npm` | ✅ `client.js` 已生成（账号/包/发布三段界面，审查入口探测式） |
+| `dsh-devdock-review` | ✅ `client.js` 已生成（三个审查对话框 + 三段面板 + 能力登记） |
 | `dsh-devdock-github` | ⏳ 待迁移（最大，约 7000 行） |
-| `dsh-devdock-npm` | ⏳ 待迁移 |
 | `dsh-devdock`（元包） | 仍自己带全部界面 — 迁移期并存，不影响用户 |
 
 
@@ -247,6 +251,13 @@ Cloudflare 插件不能 `import` GitHub 的任何东西。共享的需求一律�
 | 账号/设置存储 | `context.store` |
 | 脱敏 | `context.redact` |
 | LLM 探测 | `context.llm` / `context.reviewModels` |
+| 扫描原语（凭据形态） | `context.scanSecrets` / `dsh-devdock-core/src/host/review.js` |
+| 另一插件是否在场 | `context.hasPlatform(id)`（Host） / `useCapability(id)`（Client） |
+
+**可选功能靠探测，不靠 import**：npm 插件要知道审查插件在不在，用
+`context.hasPlatform('review')`（Host）或 `useCapability('review')`（Client）。
+直接 `require('dsh-devdock-review/…')` 会让两个包强绑定——只装 npm 时直接
+报错，而不是「少一个功能」。
 
 ### 3. 没有内核时插件保持 INACTIVE
 
@@ -272,15 +283,28 @@ Cloudflare 插件不能 `import` GitHub 的任何东西。共享的需求一律�
 
 | 方向 | 预留位置 | 现状 |
 |---|---|---|
-| 审查功能拆成独立插件 | 内核已有 `review.js`（规则扫描 + 模型审查） | 仍在内核，两个平台共用 |
+| 审查功能拆成独立插件 | ✅ **已完成**：`dsh-devdock-review` 已建，含闸门、预设、三种审查对象 | GitHub / npm 只留探测入口 |
 | 平台从「内部切换」变成「一级菜单并列」 | 内核注册表已有 `label` / `order` / `mark`，切换条已实现 | 切换条在面板内，入口仍固定三处 |
 | 独立安装成为默认 | `plugin_manager` 已支持按包安装/启用 | 目前主推元包全量安装 |
 | 客户端共享件下沉到内核 | ✅ **已完成**，含三个入口与面板切换条 | 内核已能独立提供界面 |
 
-第一项在契约层面留了位置，实施时不需要再动内核接口。
+### 审查插件（dsh-devdock-review）是如何独立出来的
 
-第三项随时可做：三个平台包现在都能独立安装运行（Cloudflare 已全部验证），
-只差把元包改成「只声明依赖」的聚合包。
+审查原本在 GitHub 与 npm 两个平台里各写一遍。拆出来的核心设计：
+
+1. **扫描原语留在内核**：`scanSecrets` / `runModelReview` / `normalizeFinding` /
+   `sortFindings` 仍在内核 `review.js`，因为 Cloudflare 的部署前审查也用它们；
+2. **审查产品在 review 插件**：预设目录、路由、编排、agent 闸门都搬过去了；
+3. **平台只探测、不依赖**：GitHub 与 npm 通过内核的**能力总线**探测
+   `review` 在不在，在就给可用入口，不在就渲染灰色入口提示安装。
+
+关于能力总线——这是「可选功能」在客户端成立的唯一自洽做法：
+
+```
+每个插件的 client.js 是一个独立 factory 闭包，各有各的局部变量。
+所以总线必须挂在 window 上（__DEVDOCK_CAPABILITIES_v1__），
+否则审查插件登记的对话框组件，全量包看不到，入口就永远是灰的。
+```
 
 ### 迁移期的并存策略
 
@@ -288,13 +312,14 @@ Cloudflare 插件不能 `import` GitHub 的任何东西。共享的需求一律�
 不是遗漏。任何一个平台包没迁完就切换发布形态，都会让装上元包的用户少
 一块功能。顺序因此是：
 
-1. ✅ 内核客户端（共享件 + 注册表）
+1. ✅ 内核客户端（共享件 + 注册表 + 能力总线）
 2. ✅ Cloudflare 客户端（第一块验证）
-3. ⏳ npm 客户端
-4. ⏳ GitHub 客户端
-5. 元包改为只声明依赖，旧的单体 `client.js` 退役
+3. ✅ 审查插件（git / npm / 项目三种审查）
+4. ✅ npm 客户端
+5. ⏳ GitHub 客户端
+6. 元包改为只声明依赖，旧的单体 `client.js` 退役
 
-第 5 步之前，元包与平台包可以同时安装，不会互相踩：
+第 6 步之前，元包与平台包可以同时安装，不会互相踩：
 
 - 元包自己注册的入口 id 是 `push`，界面由它自己的 `client.js` 提供；
 - 内核注册的是 `devdock`，并把注册表里的面板画出来。
@@ -311,7 +336,10 @@ Cloudflare 插件不能 `import` GitHub 的任何东西。共享的需求一律�
 | 只有 `dsh-devdock`（全量） | 原来的界面，行为完全不变 |
 | `dsh-devdock-core` 单独 | 设置页出现 DevDock，内容是「还没装平台插件」 |
 | `core` + `cloudflare` | 设置页 / 左栏 / 工作区出现 Cloudflare 的三段界面 |
+| `core` + `npm` | 设置页 / 左栏 / 工作区出现 npm 的三段界面；审查入口灰色（提示装 review） |
+| `core` + `review` | 三个入口出现审查对象选择；GitHub / npm 装上后它们的审查入口自动变可用 |
 | `dsh-devdock` + `core` + 平台 | 只有全量包的界面（内核主动让位） |
+
 
 
 

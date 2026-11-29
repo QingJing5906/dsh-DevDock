@@ -139,7 +139,6 @@ function NpmPackageModal(props) {
   const [needOtp, setNeedOtp] = useState(false);
   const [publishArm, setPublishArm] = useState(false);
   /* 发布前审查：与 GitHub 推送一致的两步流程。 */
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewDone, setReviewDone] = useState(null);
 
   const aliveRef = useRef(true);
@@ -301,16 +300,12 @@ function NpmPackageModal(props) {
     h('div', { className: 'dsh-push-row-hint' },
       t('npmPublishVersionNote', { version: publishVersion || '—' })),
     /* 审查入口：和 GitHub 推送面板一样，先看清楚再发。 */
-    h('div', { className: 'dsh-push-inline' },
-      h(Btn, { mini: true, disabled: busy || !cwd, onClick: () => setReviewOpen(true) },
-        t('npmReviewOpen'))),
-
-    /* 摘要可点击：直接看结果，不必重新跑一次审查。 */
+    
+    /* 上一轮审查的摘要。它不再是按钮：审查入口（ReviewEntry）自己持有打开
+     * 状态，而这个摘要留在外面无法驱动它。做成纯展示就没有"点了没反应"。 */
     reviewDone
-      ? h('button', {
-        type: 'button',
+      ? h('div', {
         className: 'dsh-push-npm-reviewsummary',
-        onClick: () => setReviewOpen(true),
       },
         h('div', { className: 'dsh-push-npm-facts' },
           packageFact(t('npmReviewFindings'), String((reviewDone.findings || []).length)),
@@ -366,14 +361,6 @@ function NpmPackageModal(props) {
     h('div', { className: 'dsh-push-modal-body' },
       error && tab !== 'publish' ? h('div', { className: 'dsh-push-error' }, error) : null,
       page),
-    h(ProjectReviewDialog, {
-      open: reviewOpen,
-      ctx,
-      cwd,
-      // 已有结果时直接进结果页：摘要是「看结果」，不是「再跑一次」。
-      initialResult: reviewDone,
-      onClose: () => setReviewOpen(false),
-      onReviewed: (data) => setReviewDone(data),
-    }));
+    h(ReviewEntry, { dialog: 'NpmDialog', ctx, initialResult: reviewDone, onReviewed: (data) => setReviewDone(data) }));
 }
 

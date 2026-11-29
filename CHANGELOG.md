@@ -2,6 +2,69 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.8.1] - 2026-11-29
+
+修掉 2.8.0 里遗留的两处审查入口缺陷。这两处都是**用户按需求验收时才会暴露**
+的问题——测试全绿但交互不对。
+
+### 修复
+
+- **GitHub 侧根本没有灰色入口**。审查按钮在 `PushForm` 里渲染，但它无条件
+  渲染：审查插件缺席时那个按钮仍然出现，点下去 `setReviewOpen(true)` 但
+  `reviewCap` 为 null，**什么都不发生**——一个死按钮。现在按 `reviewAvailable`
+  分流：在场给按钮，缺席给灰入口。
+- **npm 四处的「双入口」**。面板同时渲染了「发布前审查」按钮（同样是死的）
+  和下面那条 `FeatureMissing` 灰入口，用户看到两个一模一样的入口，其中一个
+  点不动。现在统一成一个 `<ReviewEntry>` 组件，它自己探测能力，任何时刻
+  只有一个入口。
+- **灰入口点了没反应**。`FeatureMissing` 原本是 `disabled: true` 的按钮，
+  点下去毫无反应。改成 `aria-disabled` + 点击展开 `npm i <包名>`：无障碍语义
+  仍标为不可用，但交互上能作答。
+
+### 测试
+
+- `verify-npm-review-entry.mjs` 重写为守「单入口 + 正确分流」，新增断言：
+  面板不再各自维护 `reviewOpen`、`FeatureMissing` 不是死按钮、缺席分支直接
+  return 灰入口。
+- 元包 713 项断言（36 个套件）通过。
+
+## [2.8.0] - 2026-11-28
+
+本版继续生态化拆包：**审查功能独立成插件，npm 平台独立成包**。用户可见行为不变，
+但「只装内核 + 只装一个平台」的路径现在真正可用了。
+
+### 新增包
+
+- **`dsh-devdock-review`**：发布前审查独立成插件。三种审查对象——git 待推送改动、
+  npm 发布包内容、整个项目；规则扫描 + 模型审查两遍；agent 闸门（模型只能登记
+  待确认请求，不能自行执行）。
+- **`dsh-devdock-npm`**：npm 平台独立成包（账号、包浏览、打包、发布、自检、依赖）。
+
+### 变化
+
+- **审查入口改为探测式**：GitHub 与 npm 不再自带审查对话框，而是通过内核的
+  **能力总线**（`window.__DEVDOCK_CAPABILITIES_v1__`）探测审查插件。装了就给
+  可用入口，没装就渲染灰色入口并提示 `npm i dsh-devdock-review`。
+- **内核新增能力总线**：跨 bundle 共享可选功能——每个插件的 `client.js` 是独立
+  闭包，总线必须挂 `window` 上，否则全量包看不到审查插件登记的组件。
+- **内核新增两个共享件**：`context.hasPlatform(id)`（Host 探测）与
+  `useCapability(id)` / `FeatureMissing`（Client 探测与灰色入口）。
+- **`npmcli.js` 上提到内核**：npm 与审查插件共用同一份 npm 命令封装，不各自复制。
+
+### 元包自身的删除
+
+- 删掉 `npmPublishReview`、`reviewRun`、`reviewProject`、`reviewPresets` 等方法
+  与对应路由；`github_link` 工具不再有 `review` action。
+- 保留 `reviewModels()`（宿主 llm 服务的投影，Cloudflare 部署审查服务端直接调用）
+  与 `cloudflareReview()`（那是 Cloudflare 自己的能力）。
+- 客户端删掉 `ReviewDialog` / `NpmReviewDialog` / `ProjectReviewDialog` /
+  `ModelPicker` / `ReviewField` 与配套辅助函数，改为能力探测。
+
+### 测试
+
+- 审查包 261 项断言（8 个套件）、npm 包 143 项（3 个套件）、内核 76 项（4 个套件）、
+  Cloudflare 57 项、元包 711 项（36 个套件）——全部通过。
+
 ## [2.7.0] - 2026-11-28
 
 本版不发新功能，**只做可维护性重构**：把一个 13000 行的客户端文件按职责拆开，

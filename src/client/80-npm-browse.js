@@ -32,7 +32,6 @@ function NpmSearchPanel(props) {
   const [managePkg, setManagePkg] = useState(null);
   // 目录 + 发布前审查：侧栏没有 scope，自己记一个目录。
   const dirState = useNpmDir(ctx, props.cwd || '');
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewDone, setReviewDone] = useState(null);
   const aliveRef = useRef(true);
 
@@ -185,7 +184,7 @@ function NpmSearchPanel(props) {
         })
         : t('npmReviewHintShort')),
     h('span', { className: 'dsh-push-page-spacer' }),
-    h(Btn, { mini: true, onClick: () => setReviewOpen(true) }, t('npmReviewOpen')));
+    );
 
   return h('div', { className: 'dsh-push-npm-browse' },
     searchRow,
@@ -212,13 +211,7 @@ function NpmSearchPanel(props) {
       onClose: () => setManagePkg(null),
       onChanged: () => { if (term === '') loadMine(); else search(term); },
     }),
-    h(ProjectReviewDialog, {
-      open: reviewOpen,
-      ctx,
-      cwd: dirState.dir,
-      onClose: () => setReviewOpen(false),
-      onReviewed: (data) => setReviewDone(data),
-    }));
+    h(ReviewEntry, { dialog: 'NpmDialog', ctx, cwd: dirState.dir, onReviewed: (data) => setReviewDone(data) }));
 }
 
 /**

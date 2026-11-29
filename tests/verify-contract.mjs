@@ -69,15 +69,13 @@ const check = (label, ok, detail) => checks.push({ label, ok: Boolean(ok), detai
     contract.includes('additionalProperties') && contract.includes('anyOf'));
 }
 
-/* ---- 4. the review response carries its scope ----------------------- */
+/* ---- 4. 审查已迁到独立插件，元包不再注册这些路由 -------------------- */
 {
-  check('CONTRACT documents review scope', contract.includes("scope: 'working' | 'outgoing'"));
-  check('the host returns scope', host.includes("scope: changes.scope === 'outgoing'"));
-  check('the host returns outgoingCommits', host.includes('outgoingCommits:'));
-  // 1.0.1: the tool no longer returns findings/scope — it raises a request the
-  // user must confirm. The scope is still returned by /review/run itself.
-  check('the review gate routes exist',
-    host.includes("get('/review/pending'") && host.includes("post('/review/pending/clear'"));
+  // 审查功能整体迁到 dsh-devdock-review，元包不再注册任何 /review/* 路由。
+  check('元包不再注册任何审查路由',
+    !host.includes("get('/review/") && !host.includes("post('/review/"));
+  check('元包不再注册 npm 包审查路由', !host.includes("post('/npm/review/run'"));
+  check('CONTRACT 已记录迁移去向', contract.includes('dsh-devdock-review'));
 }
 
 /* ---- 5. the release payload carries assets -------------------------- */

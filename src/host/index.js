@@ -98,7 +98,6 @@ import {
 } from './store.js';
 import {
   BUILTIN_PRESETS,
-  REVIEW_CATEGORIES,
   collectReviewChanges,
   normalizeFinding,
   runModelReview,
@@ -389,15 +388,6 @@ export class GithubLinkHost extends ServiceClass {
   #store;
   /** @type {(disposer: () => void) => void} unwinds routes + tool on unload. */
   #stop = () => {};
-  /**
-   * A review an agent asked for, waiting for the user to confirm it in the
-   * panel. Only one at a time: a second request while this is set is answered
-   * with "already pending" instead of stacking dialogs (or looping).
-   * @type {{id: string, path: string, presetIds: string[], customPrompt: string,
-   *   createdAt: number, source: string} | null}
-   */
-  #reviewRequest = null;
-
   /** Cached `git --version` probe, keyed by the gitPath it was taken for. */
   #gitProbe;
   /** Time of that probe (ms). */
@@ -2092,26 +2082,11 @@ export class GithubLinkHost extends ServiceClass {
           },
         };
       }
-      case 'review': {
-        // NEVER run a review on the model's own initiative: the user must see
-        // the dialog and choose what is inspected. Record a request; the panel
-        // picks it up and opens the normal review dialog.
-        const presetIds = Array.isArray(args?.presetIds)
-          ? args.presetIds.filter((id) => typeof id === 'string' && id !== '')
-          : [];
-        const raised = this.#raiseReviewRequest({
-          path: await cwd(),
-          presetIds,
-          customPrompt: optionalString(args?.customPrompt) ?? '',
-          source: 'agent',
-        });
-        return { action, reviewRequest: raised };
-      }
       default:
         throw httpError(
           400,
           'BAD_REQUEST',
-          `未知 action「${action}」；可用：status、log、push、pull、commit、repos、accounts、create_repo、release、review。`,
+          `未知 action「${action}」；可用：status、log、push、pull、commit、repos、accounts、create_repo、release。`,
         );
     }
   }
@@ -2340,80 +2315,6 @@ export class GithubLinkHost extends ServiceClass {
       },
     };
   }
-  /* ---------------- review request gate (agent must ask a human) ---------------- */
-
-  /**
-   * Record an agent-initiated review request for the panel to confirm.
-   *
-   * One slot only. A second request while one is waiting is answered with
-   * `alreadyPending`, which is what stops an agent from re-requesting in a
-   * loop when the user has simply not clicked yet.
-   *
-   * @param {{path: string, presetIds: string[], customPrompt: string, source: string}} request
-   * @returns {object}
-   */
-  #raiseReviewRequest(request) {
-    if (this.#reviewRequest) {
-      return {
-        status: 'already_pending',
-        message: '已有一个待确认的审查请求，用户尚未在界面中确认。不要重复请求，也不要自行执行审查。',
-        pending: this.#publicReviewRequest(),
-      };
-    }
-    this.#reviewRequest = {
-      id: `rvreq_${Date.now().toString(36)}`,
-      path: String(request.path ?? ''),
-      presetIds: Array.isArray(request.presetIds) ? request.presetIds : [],
-      customPrompt: String(request.customPrompt ?? ''),
-      source: String(request.source ?? 'agent'),
-      createdAt: Date.now(),
-    };
-    return {
-      status: 'awaiting_user',
-      message: '已在界面中打开审查配置窗口，等待用户选择审查项。在用户确认并开始之前，不要再次调用 review，也不要用其他方式自行执行审查。',
-      pending: this.#publicReviewRequest(),
-    };
-  }
-
-  /** The pending request in a shape the client can render. */
-  #publicReviewRequest() {
-    const request = this.#reviewRequest;
-    if (!request) return null;
-    return {
-      id: request.id,
-      path: request.path,
-      presetIds: [...request.presetIds],
-      customPrompt: request.customPrompt,
-      source: request.source,
-      createdAt: request.createdAt,
-    };
-  }
-
-  /**
-   * `GET /review/pending` — what the panel polls to know it must open the dialog.
-   * @returns {Promise<{pending: object|null}>}
-   */
-  async reviewPending() {
-    return { pending: this.#publicReviewRequest() };
-  }
-
-  /**
-   * `POST /review/pending/clear` — the user answered the request (started it,
-   * or dismissed it). Clearing is what lets a later agent request raise a new
-   * dialog instead of being swallowed by the dedupe guard.
-   * @param {object} [body]
-   * @returns {Promise<{cleared: boolean}>}
-   */
-  async reviewPendingClear(body) {
-    const id = optionalString(body?.id);
-    if (id !== undefined && this.#reviewRequest && this.#reviewRequest.id !== id) {
-      return { cleared: false };
-    }
-    const had = this.#reviewRequest !== null;
-    this.#reviewRequest = null;
-    return { cleared: had };
-  }
-
   /* ---------------- DevDock npm module (read-only) ---------------- */
 
   /**
@@ -2588,196 +2489,6 @@ export class GithubLinkHost extends ServiceClass {
     const result = await runner.run(['pack', '--json'], { cwd: dir });
     const packed = mapPackResult(parsePackJson(result.stdout));
     return { ...packed, dryRun: false, path: path.join(dir, packed.filename) };
-  }
-
-  /**
-   * `POST /npm/review/run` — 发布前审查。
-   *
-   * 与 GitHub 的推送前审查共用预设、模型选择与结果结构；差别只在
-   * 审查对象——这里是「npm pack 会打进去的文件」，而不是 git diff。
-   *
-   * @param {object} body `{ path, presetIds, customPrompt, provider, model,
-   *   reasoningEffort, maxFiles }`
-   * @returns {Promise<object>}
-   */
-  async npmPublishReview(body) {
-    const dir = typeof body.path === 'string' && body.path.trim() !== ''
-      ? body.path.trim()
-      : process.cwd();
-
-    // 1. npm 会打进去哪些文件——与打包面板同一数据源，结果必然一致。
-    const runner = this.#npmRunner();
-    const packed = mapPackResult(parsePackJson(
-      (await runner.run(['pack', '--dry-run', '--json'], { cwd: dir })).stdout,
-    ));
-
-    // 2. 读这些文件的文本内容。二进制与超大文件跳过并记下原因。
-    const maxFiles = Number.isFinite(body.maxFiles) ? Number(body.maxFiles) : 80;
-    const maxBytes = MAX_FILE_BYTES;
-    const files = [];
-    const chunks = [];
-    let truncated = false;
-
-    for (const row of packed.files) {
-      if (chunks.length >= maxFiles) { truncated = true; break; }
-      const rel = row.path.replace(/\/$/, '');
-      if (/(^|\/)(node_modules|\.git)\//.test(rel)) continue;
-      if (row.size > maxBytes) {
-        files.push({ path: rel, skipped: '文件过大' });
-        truncated = true;
-        continue;
-      }
-      let text;
-      try {
-        text = await readFile(path.join(dir, rel), 'utf8');
-      } catch {
-        files.push({ path: rel, skipped: '无法读取' });
-        continue;
-      }
-      if (text.includes('\u0000')) {
-        files.push({ path: rel, skipped: '二进制文件' });
-        continue;
-      }
-      files.push({ path: rel });
-      chunks.push({ path: rel, text });
-    }
-
-    // 3. 规则扫描：永远执行，免费且确定。
-    const ruleFindings = [];
-    for (const chunk of chunks) {
-      ruleFindings.push(...scanSecrets(chunk.text, { file: chunk.path }));
-    }
-
-    // 4. 包完整性：这些不是「代码问题」，但发布前必须看见。
-    if (packed.totalFiles === 0) {
-      ruleFindings.push(normalizeFinding({
-        severity: 'blocker',
-        title: '包内没有任何文件',
-        detail: 'npm pack 没有收集到文件，发布出去会是一个空包。检查 files 字段与 .npmignore。',
-        file: 'package.json',
-      }));
-    }
-
-    if (!packed.files.some((row) => /(^|\/)readme(\.md|\.txt)?$/i.test(row.path))) {
-      ruleFindings.push(normalizeFinding({
-        severity: 'medium',
-        title: '包里没有 README',
-        detail: 'npm 页面会没有任何说明文字，用户看到的是一个空白页。',
-        file: 'README.md',
-      }));
-    }
-
-    const sizeLimit = 10 * 1024 * 1024;
-    if (packed.size !== null && packed.size > sizeLimit) {
-      ruleFindings.push(normalizeFinding({
-        severity: 'medium',
-        title: '包体积偏大',
-        detail: `压缩后 ${Math.round(packed.size / 1024)} KB。检查是否误把构建产物或测试数据打进来了。`,
-        file: 'package.json',
-      }));
-    }
-
-    // 5. 模型审查：与 reviewRun 同样的解析方式与调用形状。
-    const presetIds = Array.isArray(body.presetIds)
-      ? body.presetIds.filter((id) => typeof id === 'string' && id !== '')
-      : [];
-    const stored = await this.#store.reviewPresets();
-    const chosen = [
-      ...BUILTIN_PRESETS.filter((preset) => presetIds.includes(preset.id)),
-      ...stored.filter((preset) => presetIds.includes(preset.id)),
-    ];
-    const customPrompt = optionalString(body.customPrompt) ?? '';
-
-    const llm = this.#llm();
-    let provider = optionalString(body.provider);
-    let model = optionalString(body.model);
-    if (llm && (!provider || !model)) {
-      try {
-        const fallback = await this.reviewModels();
-        if (fallback.default) {
-          provider = provider ?? fallback.default.provider;
-          model = model ?? fallback.default.model;
-        }
-      } catch { /* 保留调用方给的值 */ }
-    }
-
-    const instructions = [
-      ...chosen.map((preset) => `## ${preset.title}\n${preset.prompt}`),
-      ...(customPrompt ? [`## 用户补充要求\n${customPrompt}`] : []),
-    ].join('\n\n');
-
-    /* 明确告诉模型它看的是什么、不是什么。少了这段，模型会把
-     * 「没有出现在包里的文件」误报成「项目缺少文件」。 */
-    const promptParts = [];
-    if (instructions !== '') promptParts.push(instructions);
-    promptParts.push('## 审查范围');
-    promptParts.push('本次审查的是 npm 发布包的内容：以下文件就是 npm pack 会打进去的全部文件，'
-      + '不代表项目里只有这些文件。未列出的文件不会随包发布，不要据此推断项目缺少文件。');
-    promptParts.push(`## 包内文件（${files.length} 个，压缩后 ${packed.size ?? 0} 字节）`);
-    promptParts.push(files.map((file) => `- ${file.path}${file.skipped ? `（未送审：${file.skipped}）` : ''}`).join('\n'));
-    promptParts.push('## 内容');
-    promptParts.push(chunks.length === 0
-      ? '（没有可审查的文本内容）'
-      : chunks.map((chunk) => `### ${chunk.path}\n\`\`\`\n${chunk.text}\n\`\`\``).join('\n\n'));
-
-    if (truncated) {
-      promptParts.push('严重提示：因体积或数量限制，本次内容并不完整。只针对你实际看到的内容报告问题。');
-    }
-
-    let modelFindings = [];
-    let summary = '';
-    let usage;
-    let degraded = false;
-
-    if (!llm) {
-      degraded = true;
-      summary = '宿主未提供 llm 服务，本次只执行了规则检查（敏感信息扫描）。';
-    } else if (!provider || !model) {
-      degraded = true;
-      summary = '未找到可用的模型，本次只执行了规则检查（敏感信息扫描）。';
-    } else if (chunks.length === 0) {
-      summary = '包里没有可审查的文本内容。';
-    } else {
-      try {
-        const result = await runModelReview(llm, {
-          provider,
-          model,
-          reasoningEffort: optionalString(body.reasoningEffort),
-          prompt: promptParts.join('\n\n'),
-        });
-        modelFindings = result.findings.map(normalizeFinding);
-        summary = result.summary;
-        usage = result.usage;
-      } catch (error) {
-        degraded = true;
-        summary = `模型审查失败（${String(error && error.message ? error.message : error)}），本次只执行了规则检查。`;
-      }
-    }
-
-    const findings = sortFindings([...ruleFindings, ...modelFindings]);
-    if (summary === '') {
-      summary = findings.length === 0 ? '未发现明显问题。' : `共发现 ${findings.length} 处需要关注的问题。`;
-    }
-
-    return {
-      reviewId: `npmreview_${Date.now().toString(36)}`,
-      scope: 'package',
-      model: provider && model
-        ? { provider, model, label: `${provider} / ${model}` }
-        : null,
-      effort: optionalString(body.reasoningEffort) ?? null,
-      files,
-      findings,
-      summary,
-      usage,
-      degraded,
-      truncated,
-      pack: {
-        totalFiles: packed.totalFiles,
-        size: packed.size,
-        unpackedSize: packed.unpackedSize,
-      },
-    };
   }
 
   /**
@@ -3085,60 +2796,6 @@ export class GithubLinkHost extends ServiceClass {
   /* ---------------- CONTRACT §3d: pre-push review ---------------- */  /* ---------------- CONTRACT §3d: pre-push review ---------------- */
 
   /**
-   * `GET /review/presets` — built-ins plus the user's saved prompts.
-   *
-   * Built-ins are code, never stored: wiping the saved list must not remove the
-   * product's own opinion about what deserves checking.
-   *
-   * @returns {Promise<{builtin: object[], custom: object[], categories: object[]}>}
-   */
-  async reviewPresets() {
-    const custom = await this.#store.reviewPresets();
-    return {
-      builtin: BUILTIN_PRESETS.map((preset) => ({ ...preset, builtin: true })),
-      custom,
-      categories: REVIEW_CATEGORIES.map((category) => ({ ...category })),
-    };
-  }
-
-  /**
-   * `POST /review/presets` — save (or replace) a user preset.
-   * @param {object} body
-   * @returns {Promise<{preset: object}>}
-   */
-  async reviewPresetSave(body) {
-    const title = requireString(body, 'title', '预设标题');
-    const prompt = requireString(body, 'prompt', '提示词');
-    const preset = await this.#store.saveReviewPreset({
-      id: optionalString(body.id),
-      title,
-      prompt,
-      description: optionalString(body.description) ?? '',
-      category: optionalString(body.category) ?? 'custom',
-    });
-    return { preset };
-  }
-
-  /**
-   * `POST /review/presets/delete` — remove one saved preset.
-   *
-   * Built-ins are refused explicitly: they are not in the store, so a silent
-   * "not found" would look like a bug to a user who just clicked delete.
-   *
-   * @param {object} body
-   * @returns {Promise<{deleted: true}>}
-   */
-  async reviewPresetDelete(body) {
-    const id = requireString(body, 'id', '预设 id');
-    if (BUILTIN_PRESETS.some((preset) => preset.id === id)) {
-      throw httpError(409, 'CONFLICT', '内置审查项不能删除，只能在审查时取消勾选。');
-    }
-    const removed = await this.#store.deleteReviewPreset(id);
-    if (!removed) throw httpError(404, 'NOT_FOUND', '找不到这条预设，可能已被删除。');
-    return { deleted: true };
-  }
-
-  /**
    * `GET /review/models` — provider/model/effort candidates for the pickers.
    *
    * Read from the host's `llm` service through `ctx.get`: it is optional, and a
@@ -3189,337 +2846,6 @@ export class GithubLinkHost extends ServiceClass {
       }
     }
     return { providers, default: fallback };
-  }
-
-  /**
-   * `POST /review/project` — 一次审查覆盖整个项目。
-   *
-   * 同一份代码既是 git 的改动源，也是 npm 的发布内容。分别跑两次审查
-   * 既慢又会让同一问题报两遍。这里一次收齐：
-   *
-   *   - git：未提交改动（存在仓库时）
-   *   - npm：npm pack 会打进去的文件（存在 package.json 时）
-   *
-   * 结果按 scope 标注来源，界面据此分组；用户在各自插件里提交即可。
-   *
-   * @param {object} body `{ path, presetIds, customPrompt, provider, model,
-   *   reasoningEffort, includeGit, includePack, maxFiles }`
-   * @returns {Promise<object>}
-   */
-  async reviewProject(body) {
-    const dir = typeof body.path === 'string' && body.path.trim() !== ''
-      ? body.path.trim()
-      : process.cwd();
-
-    const collections = [];
-    const skipped = [];
-
-    /* ---- 1. git 改动 ---- */
-    const wantGit = body.includeGit !== false;
-    if (wantGit) {
-      const gitDir = path.join(dir, '.git');
-      let isRepo = false;
-      try { isRepo = (await stat(gitDir)).isDirectory(); } catch { isRepo = false; }
-      if (isRepo) {
-        try {
-          const { runner, secrets } = await this.#runnerAndSecrets();
-          const root = (await runner.assertRepo(dir, { secrets })).root;
-          const changes = await collectReviewChanges(runner, root, {
-            staged: false,
-            maxFiles: Number.isFinite(body.maxFiles) ? Number(body.maxFiles) : 60,
-            secrets,
-          });
-          for (const chunk of changes.chunks) {
-            collections.push({ scope: 'git', path: chunk.path, text: chunk.text });
-          }
-          if (changes.truncated) skipped.push({ scope: 'git', reason: '改动过多，已截断' });
-        } catch (error) {
-          skipped.push({ scope: 'git', reason: error.message });
-        }
-      } else {
-        skipped.push({ scope: 'git', reason: '不是 git 仓库' });
-      }
-    }
-
-    /* ---- 2. npm 包内容 ---- */
-    const wantPack = body.includePack !== false;
-    let packed = null;
-    if (wantPack) {
-      try {
-        await readFile(path.join(dir, 'package.json'), 'utf8');
-        const runner = this.#npmRunner();
-        packed = mapPackResult(parsePackJson(
-          (await runner.run(['pack', '--dry-run', '--json'], { cwd: dir })).stdout,
-        ));
-        const maxBytes = MAX_FILE_BYTES;
-        for (const row of packed.files) {
-          const rel = row.path.replace(/\/$/, '');
-          if (/(^|\/)(node_modules|\.git)\//.test(rel)) continue;
-          // 已经在 git 里出现过的文件不重复审：同一份内容只报一次。
-          if (collections.some((row2) => row2.path === rel)) continue;
-          if (row.size > maxBytes) {
-            skipped.push({ scope: 'npm', reason: `${rel} 过大` });
-            continue;
-          }
-          try {
-            const text = await readFile(path.join(dir, rel), 'utf8');
-            if (text.includes('\u0000')) continue;
-            collections.push({ scope: 'npm', path: rel, text });
-          } catch { /* 读不到就跳过 */ }
-        }
-      } catch (error) {
-        skipped.push({ scope: 'npm', reason: error.code === 'ENOENT' ? '没有 package.json' : error.message });
-      }
-    }
-
-    /* ---- 3. 规则扫描 ---- */
-    const ruleFindings = [];
-    for (const row of collections) {
-      for (const finding of scanSecrets(row.text, { file: row.path })) {
-        ruleFindings.push({ ...normalizeFinding(finding), scope: row.scope });
-      }
-    }
-
-    /* ---- 4. 模型审查（一次覆盖全部内容） ---- */
-    const presetIds = Array.isArray(body.presetIds)
-      ? body.presetIds.filter((id) => typeof id === 'string' && id !== '')
-      : [];
-    const stored = await this.#store.reviewPresets();
-    const chosen = [
-      ...BUILTIN_PRESETS.filter((preset) => presetIds.includes(preset.id)),
-      ...stored.filter((preset) => presetIds.includes(preset.id)),
-    ];
-    const customPrompt = optionalString(body.customPrompt) ?? '';
-
-    const llm = this.#llm();
-    let provider = optionalString(body.provider);
-    let model = optionalString(body.model);
-    if (llm && (!provider || !model)) {
-      try {
-        const fallback = await this.reviewModels();
-        if (fallback.default) {
-          provider = provider ?? fallback.default.provider;
-          model = model ?? fallback.default.model;
-        }
-      } catch { /* 保留调用方的值 */ }
-    }
-
-    let modelFindings = [];
-    let summary = '';
-    let usage;
-    let degraded = false;
-
-    const scopes = new Set(collections.map((row) => row.scope));
-    if (collections.length === 0) {
-      summary = '没有可审查的内容：既没有未提交的 git 改动，也没有可打包的 npm 文件。';
-    } else if (!llm) {
-      degraded = true;
-      summary = '宿主未提供 llm 服务，本次只执行了规则检查（敏感信息扫描）。';
-    } else if (!provider || !model) {
-      degraded = true;
-      summary = '未找到可用的模型，本次只执行了规则检查（敏感信息扫描）。';
-    } else {
-      const instructions = [
-        ...chosen.map((preset) => `## ${preset.title}\n${preset.prompt}`),
-        ...(customPrompt ? [`## 用户补充要求\n${customPrompt}`] : []),
-      ].join('\n\n');
-
-      const promptParts = [];
-      if (instructions !== '') promptParts.push(instructions);
-      promptParts.push('## 审查范围');
-      promptParts.push('这是一个项目的完整待发布内容，包含两部分：'
-        + 'git 未提交改动（即将提交）和 npm 包内容（即将发布）。'
-        + '同一条问题只报一次，报告时说明它影响哪一部分。'
-        + '未列出的文件不代表项目缺少文件，只代表本次不涉及。');
-      promptParts.push(`## 文件（${collections.length} 个）`);
-      promptParts.push(collections.map((row) => `- [${row.scope}] ${row.path}`).join('\n'));
-      promptParts.push('## 内容');
-      promptParts.push(collections.map((row) =>
-        `### [${row.scope}] ${row.path}\n\`\`\`\n${row.text}\n\`\`\``).join('\n\n'));
-
-      try {
-        const result = await runModelReview(llm, {
-          provider,
-          model,
-          reasoningEffort: optionalString(body.reasoningEffort),
-          prompt: promptParts.join('\n\n'),
-        });
-        modelFindings = result.findings.map((row) => ({
-          ...normalizeFinding(row),
-          scope: row.scope || (scopes.size > 1 ? 'both' : [...scopes][0] || 'project'),
-        }));
-        summary = result.summary;
-        usage = result.usage;
-      } catch (error) {
-        degraded = true;
-        summary = `模型审查失败（${String(error && error.message ? error.message : error)}），本次只执行了规则检查。`;
-      }
-    }
-
-    const findings = sortFindings([...ruleFindings, ...modelFindings]);
-    if (summary === '') {
-      summary = findings.length === 0 ? '未发现明显问题。' : `共发现 ${findings.length} 处需要关注的问题。`;
-    }
-
-    return {
-      reviewId: `project_${Date.now().toString(36)}`,
-      scope: 'project',
-      model: provider && model ? { provider, model, label: `${provider} / ${model}` } : null,
-      effort: optionalString(body.reasoningEffort) ?? null,
-      files: collections.map((row) => ({ path: row.path, scope: row.scope })),
-      findings,
-      summary,
-      usage,
-      degraded,
-      skipped,
-      pack: packed
-        ? { totalFiles: packed.totalFiles, size: packed.size, unpackedSize: packed.unpackedSize }
-        : null,
-    };
-  }
-
-  /**
-   * `POST /review/run` — review the changes that would be pushed.  /**
-   * `POST /review/run` — review the changes that would be pushed.
-   *
-   * Two passes, ALWAYS in this order and with this failure posture:
-   *   1. rule scan (cheap, deterministic, never skipped);
-   *   2. model review (skipped or degraded when `llm` is unavailable).
-   * A review that cannot reach a model still returns `ok` with the rule
-   * findings: the whole point is to inform a push, never to block one.
-   *
-   * @param {object} body
-   * @returns {Promise<object>}
-   */
-  async reviewRun(body) {
-    const path = requireString(body, 'path', '仓库路径');
-    const { settings, runner, secrets } = await this.#runnerAndSecrets();
-    const root = (await runner.assertRepo(path, { secrets })).root;
-
-    const presetIds = Array.isArray(body.presetIds)
-      ? body.presetIds.filter((id) => typeof id === 'string' && id !== '')
-      : [];
-    const custom = await this.#store.reviewPresets();
-    const chosen = [
-      ...BUILTIN_PRESETS.filter((preset) => presetIds.includes(preset.id)),
-      ...custom.filter((preset) => presetIds.includes(preset.id)),
-    ];
-    const customPrompt = optionalString(body.customPrompt) ?? '';
-
-    const changes = await collectReviewChanges(runner, root, {
-      staged: optionalBool(body.staged, false),
-      includeFiles: Array.isArray(body.includeFiles) ? body.includeFiles : undefined,
-      maxFiles: Number.isFinite(body.maxFiles) ? body.maxFiles : 60,
-      secrets,
-    });
-
-    // ---- pass 1: rules ------------------------------------------------
-    const ruleFindings = [];
-    for (const chunk of changes.chunks) {
-      ruleFindings.push(...scanSecrets(chunk.text, { file: chunk.path }));
-    }
-
-    // ---- pass 2: the model (best effort) ------------------------------
-    const llm = this.#llm();
-    const wantedProvider = optionalString(body.provider);
-    const wantedModel = optionalString(body.model);
-    let provider = wantedProvider;
-    let model = wantedModel;
-    if (llm && (!provider || !model)) {
-      try {
-        const fallback = await this.reviewModels();
-        if (fallback.default) {
-          provider = provider ?? fallback.default.provider;
-          model = model ?? fallback.default.model;
-        }
-      } catch {
-        // keep the caller's values; runModelReview will decline cleanly
-      }
-    }
-
-    const instructions = [
-      ...chosen.map((preset) => `## ${preset.title}\n${preset.prompt}`),
-      ...(customPrompt ? [`## 用户补充要求\n${customPrompt}`] : []),
-    ].join('\n\n');
-
-    const promptParts = [];
-    if (instructions !== '') promptParts.push(instructions);
-    promptParts.push(`## 变更文件（${changes.files.length} 个）`);
-    promptParts.push(changes.files.map((file) => `- ${file.path}${file.skipped ? `（未送审：${file.skipped}）` : ''}`).join('\n'));
-    promptParts.push('## 差异');
-    promptParts.push(changes.patch === '' ? '（没有可审查的改动）' : changes.patch);
-
-    /* What the model is looking at, and — just as important — what it is
-     * NOT looking at. Without this a size-truncated patch reads as "these
-     * files are missing from the project", which is a false alarm on exactly
-     * the release review that matters most. */
-    promptParts.splice(2, 0, '## 审查范围');
-    promptParts.splice(3, 0, changes.scope === 'outgoing'
-      ? `当前分支有 ${changes.range ? changes.range.count : '若干'} 个提交尚未推送，本次审查的是它们相对远端的差异。`
-      : '本次审查的是工作区中尚未提交的改动。');
-    promptParts.splice(4, 0, '注意：文件列表只包含本次改动涉及的文件。未出现在列表中的文件属于仓库既有内容，' +
-      '不代表它们不存在、未提交或不随包发布——不要据此推断项目缺少文件。');
-
-    if (changes.truncated === true) {
-      promptParts.splice(5, 0, '严重提示：本次差异因体积限制被截断，你看到的内容并不完整。' +
-        '不要因为某个改动看起来缺失就断定功能不完整，只针对你实际看到的内容报告问题。');
-    }
-
-    let modelFindings = [];
-    let summary = '';
-    let usage;
-    let degraded = false;
-    const effectiveProvider = provider;
-    const effectiveModel = model;
-
-    if (changes.patch === '') {
-      summary = '没有检测到待推送的改动。';
-    } else if (!llm) {
-      degraded = true;
-      summary = '宿主未提供 llm 服务，本次只执行了规则检查（敏感信息扫描）。';
-    } else if (!effectiveProvider || !effectiveModel) {
-      degraded = true;
-      summary = '未找到可用的模型，本次只执行了规则检查（敏感信息扫描）。';
-    } else {
-      try {
-        const result = await runModelReview(llm, {
-          provider: effectiveProvider,
-          model: effectiveModel,
-          reasoningEffort: optionalString(body.reasoningEffort),
-          prompt: promptParts.join('\n\n'),
-        });
-        modelFindings = result.findings.map(normalizeFinding);
-        summary = result.summary;
-        usage = result.usage;
-      } catch (error) {
-        degraded = true;
-        summary = `模型审查失败（${String(error && error.message ? error.message : error)}），本次只执行了规则检查。`;
-      }
-    }
-
-    const findings = sortFindings([...ruleFindings, ...modelFindings]);
-    if (summary === '') {
-      summary = findings.length === 0 ? '未发现明显问题。' : `共发现 ${findings.length} 处需要关注的问题。`;
-    }
-
-    return {
-      reviewId: `review_${Date.now().toString(36)}`,
-      model: effectiveProvider && effectiveModel
-        ? { provider: effectiveProvider, model: effectiveModel, label: `${effectiveProvider} / ${effectiveModel}` }
-        : null,
-      effort: optionalString(body.reasoningEffort) ?? null,
-      files: changes.files,
-      findings,
-      summary,
-      usage,
-      degraded,
-      truncated: changes.truncated,
-      // "working" = uncommitted changes; "outgoing" = the commits a push
-      // would send. The two are different questions and the panel says which
-      // one was answered, so a clean result is never mistaken for the other.
-      scope: changes.scope === 'outgoing' ? 'outgoing' : 'working',
-      outgoingCommits: changes.range ? changes.range.count : 0,
-    };
   }
 
   /* ---------------- Cloudflare module (CONTRACT §6) ---------------- */
@@ -4460,7 +3786,6 @@ function buildRoutes(host) {
     get('/npm/pack', async ({ query }) => ({ data: await host.npmPackInspect({ path: query('path') }) })),
     post('/npm/pack', async ({ body }) => ({ data: await host.npmPack(body) })),
     post('/npm/publish', async ({ body }) => ({ data: await host.npmPublish(body) })),
-    post('/npm/review/run', async ({ body }) => ({ data: await host.npmPublishReview(body) })),
     get('/npm/preflight', async ({ query }) => ({
       data: await host.npmPreflight({ path: query('path') }),
     })),
@@ -4597,15 +3922,9 @@ function buildRoutes(host) {
     post('/local/restore', async ({ body }) => ({ data: await host.localRestore(body) })),
     post('/local/discard-all', async ({ body }) => ({ data: await host.localDiscardAll(body) })),
 
-    // §3d pre-push review
-    get('/review/presets', async () => ({ data: await host.reviewPresets() })),
-    post('/review/presets', async ({ body }) => ({ data: await host.reviewPresetSave(body) })),
-    post('/review/presets/delete', async ({ body }) => ({ data: await host.reviewPresetDelete(body) })),
-    get('/review/models', async () => ({ data: await host.reviewModels() })),
-    get('/review/pending', async () => ({ data: await host.reviewPending() })),
-    post('/review/pending/clear', async ({ body }) => ({ data: await host.reviewPendingClear(body) })),
-    post('/review/run', async ({ body }) => ({ data: await host.reviewRun(body) })),
-    post('/review/project', async ({ body }) => ({ data: await host.reviewProject(body) })),
+    // 审查已迁到 dsh-devdock-review 独立插件，本包不再注册任何 /review/* 路由。
+    // `reviewModels()` 方法仍然保留：Cloudflare 的部署前审查在服务端直接调用
+    // 它选模型，不需要经过 HTTP。
 
     // §3b push targets + per-branch memory
     get('/push/targets', async ({ query }) => ({ data: await host.pushTargets({ path: query('path') }) })),
@@ -4706,7 +4025,7 @@ const TOOL_PARAMETERS = {
   properties: {
     action: {
       type: 'string',
-      enum: ['status', 'log', 'push', 'pull', 'commit', 'repos', 'accounts', 'create_repo', 'release', 'review'],
+      enum: ['status', 'log', 'push', 'pull', 'commit', 'repos', 'accounts', 'create_repo', 'release'],
       description: '要执行的操作：status（本地仓库状态）、log（提交图）、push（推送）、pull（拉取）、commit（提交）、repos（远端仓库列表）、accounts（已登录账号）。',
     },
     path: {
@@ -4780,15 +4099,6 @@ const TOOL_PARAMETERS = {
     draft: {
       type: 'boolean',
       description: 'release 时是否存为草稿。',
-    },
-    presetIds: {
-      type: 'array',
-      items: { type: 'string' },
-      description: 'review 时要使用的内置审查项 id，例如 builtin_secrets_token。',
-    },
-    customPrompt: {
-      type: 'string',
-      description: 'review 时的额外审查要求。',
     },
     zoneId: {
       type: 'string',

@@ -267,139 +267,51 @@ Commit = {
 
 `/repos/rename`、`/repos/transfer` 与既有 `/repos/delete` 一律要求 `confirm: true`，否则返回 `CONFLICT` 并附中文说明。
 
-## 3d. 推送前审查（Agent Review）
+## 3d. 审查（已迁到 dsh-devdock-review）
 
-在推送前让模型检查「这次要推的内容」，把风险在离开本机之前拦下来。审查复用宿主已注册的
-`llm` 服务，不自行发起 HTTP，因此走同一个 provider、同一套凭据与重试策略。
+> **本节描述的审查功能已整体迁到独立插件 `dsh-devdock-review`。**
+>
+> 迁移的原因：同一套预设、模型选择与结果结构原本在 GitHub 与 npm 两个平台
+> 里各写一遍，必然分叉；而 npm 那份更完善（它连 `npm pack` 会打进去哪些
+> 文件都算了），GitHub 却用不上。
+>
+> **元包 `dsh-devdock` 现在不注册任何 `/review/*` 路由。**
+>
+> 唯一还留在元包里的审查相关能力是服务方法 `reviewModels()`——它是宿主
+> `llm` 服务的投影，Cloudflare 的部署前审查在服务端直接调用它选模型，
+> 不需要经过 HTTP。
 
-### 预设与自定义提示词
+**已迁走的路由**：
 
-- `GET /review/presets` →
-```ts
-{
-  builtin: ReviewPreset[],   // Host 内置，只读
-  custom: ReviewPreset[],    // 用户存档
-  categories: { id: string, label: string }[]
-}
-```
-```ts
-ReviewPreset = {
-  id: string,
-  category: string,          // 'secrets' | 'privacy' | 'integrity' | 'quality' | 'custom'
-  title: string,
-  description: string,       // 一句话说明它查什么
-  prompt: string,            // 发给模型的指令
-  builtin: boolean,
-  createdAt?: string,
-  updatedAt?: string
-}
-```
-  内置分类至少包含：**敏感信息**（令牌、私钥、密码、身份证/手机号/邮箱、内网地址、
-  设备与用户名痕迹）、**隐私**（个人姓名、绝对路径中的用户名、机器名）、
-  **完整性**（空实现、调试残留、被删除的测试、冲突标记、未跟踪依赖）、
-  **质量**（明显 bug、错误处理缺失、硬编码配置）。
+| 旧路径 | 新路径（在 `dsh-devdock-review` 里） |
+|---|---|
+| `/review/presets` | `/api/push/review/presets` |
+| `/review/presets/delete` | `/api/push/review/presets/delete` |
+| `/review/pending` | `/api/push/review/pending` |
+| `/review/pending/clear` | `/api/push/review/pending/clear` |
+| `/review/run`（git 改动） | `/api/push/review/run` |
+| `/review/project`（整个项目） | `/api/push/review/project` |
+| `/npm/review/run`（npm 包） | `/api/push/review/package` |
 
-- `POST /review/presets` body `{ title, description?, prompt, category? }` → `{ preset: ReviewPreset }`
-  存档一条自定义提示词；`title` 与 `prompt` 必填且非空。
-- `POST /review/presets/delete` body `{ id }` → `{ deleted: true }`
-  只能删自定义预设；删内置返回 `CONFLICT`。
+> 这些路径由审查插件自己注册，不在本包的 Host 上。要读它们的完整契约
+> （请求体、响应字段、错误码），见 `dsh-devdock-review/README.md` 与
+> `dsh-devdock-review/src/host/platform.js`。
 
-### 审查请求闸门（agent 不得自行审查）
+**Agent 侧的变化**：`github_link` 工具不再有 review 动作。审查由
+`devdock` 工具的 `review.review` 提供，那条路径同样**只登记待确认请求**，
+不会自行执行——这是安全策略，不是 UI 便利。
 
-智能体**不能**直接执行审查。它只能登记一个待确认请求，由界面弹出与人工点击
-相同的审查弹窗，用户选择审查项后才真正开跑。原因：审查是安全步骤，用户必须
-看得见、能决定审查什么；早期允许直接执行时，agent 会在「推送」任务里反复自动
-审查而不提示用户。
+**客户端侧的变化**：GitHub 与 npm 的审查入口不再自带对话框，而是通过内核
+的能力总线（`window.__DEVDOCK_CAPABILITIES_v1__`）探测审查插件：
 
-- `GET /review/pending?path=` → `{ pending: { id, path, presetIds, customPrompt, source, createdAt } | null }`
-  - 客户端轮询它；非空即打开审查弹窗，并用 `presetIds` 预选、`customPrompt` 预填
-  - 同一时刻只保留**一个**待确认请求
-
-- `POST /review/pending/clear` body：`{ id?: string }` → `{ cleared: boolean }`
-  - 用户开始审查或关闭弹窗时调用；`id` 不匹配则不清理（避免误清掉新请求）
-
-工具 `review` 的行为：
-
-```ts
-{ reviewRequest: {
-    status: 'awaiting_user' | 'already_pending',
-    message: string,   // 给模型看的说明：等用户确认，不要重复调用
-    pending: object | null
-} }
+```js
+const review = useCapability('review');        // 没装就是 null
+review ? h(review.Dialog, { … })
+       : h(FeatureMissing, { label, hint, packageName: 'dsh-devdock-review' });
 ```
 
-- **不再返回 findings**：结果由界面在用户确认后产生
-- 已有待确认请求时返回 `already_pending`，这是阻止 agent 反复请求的机制
+没装时入口是**灰色且可读**的（说明缺什么、怎么装），不是隐藏也不是白屏。
 
-
-### 审查执行
-
-- `POST /review/run` body：
-```ts
-{
-  path: string,                       // 仓库绝对路径
-  presetIds?: string[],               // 选中的内置/自定义预设
-  customPrompt?: string,              // 本次临时输入的额外指令（可空）
-  provider?: string, model?: string,  // 省略时用宿主默认模型
-  reasoningEffort?: string,           // 省略时用该模型默认档
-  staged?: boolean,                   // true 只审已暂存；false 审全部未推送改动
-  includeFiles?: string[],            // 限定文件；省略=按下面规则自动选
-  maxFiles?: number                   // 默认 60
-}
-```
-  → `{ reviewId, model, effort, files, findings, summary, usage }`
-
-```ts
-{
-  reviewId: string,
-  model: { provider: string, model: string, label: string } | null,
-  effort: string | null,
-  scope: 'working' | 'outgoing',   // 审的是工作区改动还是待推送提交
-  outgoingCommits: number,         // scope=outgoing 时的提交数，否则 0
-  truncated: boolean,              // 改动过多、有内容未送审
-  degraded: boolean,               // 模型未参与、只跑了规则扫描
-  files: { path: string, additions: number, deletions: number, skipped?: string }[],
-  findings: {
-    severity: 'blocker' | 'high' | 'medium' | 'low' | 'info',
-    category: string,
-    title: string,
-    detail: string,
-    file?: string,
-    line?: number,
-    suggestion?: string
-  }[],
-  summary: string,
-  usage?: { inputTokens: number, outputTokens: number }
-}
-```
-
-规则：
-
-1. **只审将要推送的差异**。默认取 `HEAD` 与工作区的差异（含未跟踪文件，逐个读取内容）；
-   `staged: true` 时只取 `--cached`。单文件内容超过 200 KB 或二进制时标记 `skipped`。
-2. **工作区没有改动时，改审待推送提交**。推送前的常态是工作区干净、提交已就绪，
-   此时若只读工作区就会返回「无改动」并零发现——对安全功能而言这是最糟的静默漏报。
-   回退规则：有 upstream 时以 `merge-base(upstream, HEAD)` 为基准；无 upstream 时以
-   `refs/remotes/origin/<branch>` 为基准；两者都不存在（分支首次推送）时以空树
-   `4b825dc642cb6eb9a060e54bf8d69288fbee4904` 为基准。结果中的 `scope` 字段标明
-   本次审查的是哪一类（`working` / `outgoing`），`outgoingCommits` 给出待推送提交数。
-3. **模式规则先行**（不花钱）：Host 先用正则扫一遍已知密钥形态
-   （`ghp_[A-Za-z0-9]{36}`、`github_pat_`、`sk-`、`AKIA[0-9A-Z]{16}`、私钥块、
-   `xox[baprs]-`、Bearer 长串、以及 `password` / `token` / `api_key` 等键名后跟长字面量的硬编码密码），命中即产出 `blocker` 级 finding。
-   这样即使模型不可用，最危险的一类问题也有答案。
-4. **模型审查**：把选中预设的 prompt + 自定义提示词拼成一次 `llm` 调用，
-   要求模型只输出 JSON（`{findings:[],summary:""}`）。解析失败时降级：
-   把模型原文放进 `summary` 且 `findings` 为模式规则的结果，不报错。
-5. 令牌等秘密**永不写进 findings**：命中时只保留位置与类型（如 `ghp_…（已隐藏）`）。
-6. **模型不可用**（未注册 provider、鉴权失败、网络错误）：返回
-   `{ ok:true, data:{ ..., model: null, findings: <模式规则结果>, summary: '<中文说明>' } }`，
-   并在 `degraded: true` 标注；绝不因审查失败阻塞推送。
-
-### 模型与强度候选
-
-- `GET /review/models` → `{ providers: { id, name, models: { id, name, efforts: { id, name }[], defaultEffort }[] }[], default: { provider, model } | null }`
-  由 Host 侧 `llm` 服务枚举；宿主没有 `llm` 时返回空数组与 `default: null`，
-  界面据此显示「宿主未提供模型配置」。
 
 ## 3e. 仓库信息与发布附件
 
@@ -495,27 +407,15 @@ Host 另注册一个工具 `github_link`，`action` 参数取值与上表一致�
 
 ```text
 status · log · push · pull · commit · repos · accounts
-create_repo · release · review
+create_repo · release
 ```
 
 - `push` / `release` 都接受 `owner` + `repo` 指定目标仓库，因此智能体无需预先配置远端
-- `review` **不执行审查**，只登记待确认请求并返回 `reviewRequest`；用户确认后由界面调用 `reviewRun`
+- **没有 `review` action 了**：审查迁到 `dsh-devdock-review` 的 `devdock` 工具（`review.review`），
 - 工具结果必须是**无损 JSON**：findings 的缺失字段一律投影为 `null`，不能留 `undefined`
 - schema 只能用宿主支持的子集（`type` / `oneOf` / `properties` / `required` /
   `additionalProperties` / `items` / `enum` / `const`）；`type: [...]` 与 `anyOf`
   会让整个注册失败，工具从此对模型不可见
-
-### `/review/project`
-
-一次审查覆盖整个项目：git 未提交改动 + npm 包内容，交给同一套规则扫描
-与模型审查。返回的每条 finding 带 `scope`（`git` / `npm`），界面据此分组。
-
-请求体：`{ path, presetIds, customPrompt, provider, model, reasoningEffort,
-includeGit, includePack }`。`includeGit` / `includePack` 默认都是 true；
-GitHub 面板只关心 git 改动，传 `includePack: false`。
-
-响应与 `/review/run` 同形，另加 `scope: "project"`、`skipped`（被跳过的
-来源与原因）与 `pack`（包体积信息）。
 
 ## 6. Cloudflare（DevDock 套件第三平台）
 

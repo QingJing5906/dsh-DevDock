@@ -488,6 +488,7 @@ window.__ModuleLoader__.load({
       rvSeverityInfo: "提示",
       rvPresetSaved: "已存档",
       rvDeletePreset: "删除这条预设",
+      reviewNeedPlugin: '需要安装审查插件才能使用（npm i dsh-devdock-review）',
         tabDesc: '当前工作区的版本状态、Git 树与推送',
         tabNoRemote: '未关联远端',
         tabDetached: '分离 HEAD',
@@ -1208,6 +1209,7 @@ window.__ModuleLoader__.load({
       rvSeverityInfo: "Info",
       rvPresetSaved: "Saved",
       rvDeletePreset: "Delete this preset",
+      reviewNeedPlugin: 'Install the review plugin to use this (npm i dsh-devdock-review)',
         tabDesc: 'Version state, Git tree and push for the current workspace',
         tabNoRemote: 'No remote linked',
         tabDetached: 'Detached HEAD',
@@ -6086,6 +6088,148 @@ function DevDockHeaderEntry(props) {
     ]),
   ];
 }
+/* ───────────── 可选功能探测（审查插件是否已安装） ───────────── */
+
+/**
+ * 能力总线的页面级键名。
+ *
+ * 必须与 `dsh-devdock-core/client.js` 里的完全一致：那是跨 bundle 的唯一
+ * 契约。审查插件登记能力时写这个 Map，这里读它。
+ *
+ * **为什么不能直接 require 审查插件**：元包必须能在「没装审查插件」的情况
+ * 下正常启动。`require('dsh-devdock-review/client')` 在没装时会抛
+ * MODULE_NOT_FOUND，把整个客户端带下去。
+ */
+const CAPABILITY_BUS_KEY = '__DEVDOCK_CAPABILITIES_v1__';
+
+/**
+ * 读一项能力；没有就返回 null。
+ *
+ * @param {string} id
+ * @returns {object|null}
+ */
+function readCapability(id) {
+  try {
+    if (typeof window === 'undefined') return null;
+    const bus = window[CAPABILITY_BUS_KEY];
+    if (!bus || !(bus.map instanceof Map)) return null;
+    return bus.map.get(String(id)) || null;
+  } catch (err) {
+    return null;
+  }
+}
+
+/** 订阅能力表变化（跨 bundle）。返回退订函数。 */
+function subscribeCapabilities(listener) {
+  try {
+    if (typeof window === 'undefined') return () => {};
+    const bus = window[CAPABILITY_BUS_KEY];
+    if (!bus || !(bus.listeners instanceof Set)) return () => {};
+    bus.listeners.add(listener);
+    return () => { try { bus.listeners.delete(listener); } catch { /* 已移除 */ } };
+  } catch (err) {
+    return () => {};
+  }
+}
+
+/**
+ * 组件里查能力。
+ *
+ * 返回 `null` 代表「那个插件没装」。调用方**必须**给出可读的灰色入口，
+ * 而不是静默隐藏——隐藏会让人以为功能被删了。
+ *
+ * @param {string} id
+ * @returns {object|null}
+ */
+function useCapability(id) {
+  const [value, setValue] = useState(() => readCapability(id));
+  useEffect(() => subscribeCapabilities(() => setValue(readCapability(id))), [id]);
+  return value;
+}
+
+/**
+ * 「功能未安装」的灰色入口。
+ *
+ * 与内核导出的 `FeatureMissing` 同一套类名，所以两个包的灰入口长得一样。
+ *
+ * @param {{label: string, hint: string, packageName?: string}} props
+ */
+function FeatureMissing(props) {
+  const [shown, setShown] = useState(false);
+  return h('div', { className: 'dsh-push-featmissing' },
+    h('button', {
+      type: 'button',
+      className: 'dsh-push-btn dsh-push-featmissing-btn',
+      // 不禁用：点下去要展开安装命令，禁用按钮点了没反应等于坏了。
+      'aria-disabled': 'true',
+      title: props.hint,
+      onClick: () => setShown(true),
+    }, h(Icon, { name: 'plus', size: 12 }), props.label),
+    h('div', { className: 'dsh-push-featmissing-hint' }, props.hint),
+    props.packageName && shown
+      ? h('code', { className: 'dsh-push-featmissing-pkg' }, 'npm i ' + props.packageName)
+      : null);
+}
+
+/* ───────────── 审查入口：一个组件同时管「可用」与「灰色」两态 ───────────── */
+
+/**
+ * 审查入口。
+ *
+ * **一个入口只有一种形态**，不能既有可点按钮又有灰条——那会让用户看到两个
+ * 一样的「发布前审查」，其中一个点不动。这个组件把两种情况收在一处：
+ *
+ *   审查插件在场 → 一个真按钮，点开它的对话框
+ *   审查插件缺席 → 一条灰色入口，点一下显示 `npm i dsh-devdock-review`
+ *
+ * 调用方用 `dialog` 选该场景该用哪个对话框：
+ *
+ *   `'Dialog'`        git 待推送改动（GitHub 推送面板）
+ *   `'NpmDialog'`     npm 发布包内容（npm 各处面板）
+ *   `'ProjectDialog'` 整个项目（一次覆盖 git + npm）
+ *
+ * @param {{ctx: object, path?: string, cwd?: string, status?: object,
+ *   dialog?: 'Dialog'|'NpmDialog'|'ProjectDialog',
+ *   label?: string, mini?: boolean, disabled?: boolean,
+ *   initialResult?: object,
+ *   onReviewed?: (data: object) => void}} props
+ */
+function ReviewEntry(props) {
+  const cap = useCapability('review');
+  const [open, setOpen] = useState(false);
+  const kind = props.dialog || 'Dialog';
+  const Dialog = cap && typeof cap[kind] === 'function' ? cap[kind] : null;
+
+  if (!Dialog) {
+    return h(FeatureMissing, {
+      label: props.label || t('rvAgentReview'),
+      hint: t('reviewNeedPlugin'),
+      packageName: 'dsh-devdock-review',
+    });
+  }
+
+  return h('span', { className: 'dsh-push-inline' },
+    h(Btn, {
+      mini: props.mini,
+      disabled: Boolean(props.disabled),
+      onClick: () => setOpen(true),
+    }, h(Icon, { name: 'check', size: 12 }), props.label || t('rvAgentReview')),
+    open
+      ? h(Dialog, {
+        open: true,
+        path: props.path,
+        cwd: props.cwd,
+        status: props.status,
+        ctx: props.ctx,
+        initialResult: props.initialResult,
+        onClose: () => setOpen(false),
+        onReviewed: (data) => {
+          setOpen(false);
+          if (typeof props.onReviewed === 'function') props.onReviewed(data);
+        },
+      })
+      : null);
+}
 /* ───────────── npm 模块：账号与包 ───────────── */
 
 /**
@@ -6156,732 +6300,8 @@ function NpmAccountPicker(props) {
     }, account.login))));
 }
 
-/* ───────────── 统一项目审查（一次覆盖 git + npm） ───────────── */
-
-/**
- * 把审查结果整理成可复制的提示词。
- *
- * 用户原来的做法是手动把问题复制给智能体——这一步应该由界面代劳。
- *
- * @param {object[]} findings 选中的问题
- * @param {string} cwd 项目目录
- * @returns {string}
- */
-function buildFixPrompt(findings, cwd) {
-  const lines = [
-    '请修复以下审查发现的问题。',
-    '',
-    '项目目录：' + (cwd || '（未指定）'),
-    '需要修复 ' + findings.length + ' 处：',
-    '',
-  ];
-  for (const [index, finding] of findings.entries()) {
-    lines.push((index + 1) + '. [' + finding.severity + '] ' + finding.title);
-    if (finding.file) lines.push('   文件：' + finding.file);
-    if (finding.line) lines.push('   行号：' + finding.line);
-    if (finding.detail) lines.push('   说明：' + finding.detail);
-    lines.push('');
-  }
-  lines.push('要求：只修改上述问题涉及的地方，不要顺带重构无关代码。');
-  lines.push('修改完成后列出每个文件改了什么。');
-  return lines.join('\n');
-}
-
-/**
- * 项目级审查：一次跑完，覆盖 git 未提交改动与 npm 包内容。
- *
- * 与之前两个独立审查的区别：
- *   - 内容一次收齐，模型只看一遍，同一问题不会报两遍
- *   - 每条结果带 scope（git / npm），界面据此分组
- *   - 结果可多选，能一键复制修复提示词
- *
- * @param {{open: boolean, ctx: object, cwd: string, onClose: () => void,
- *   onReviewed?: (result: object) => void, initialStep?: string}} props
- */
-function ProjectReviewDialog(props) {
-  const ctx = props.ctx;
-  const [step, setStep] = useState('configure');
-  const [presets, setPresets] = useState({ builtin: [], custom: [], categories: [] });
-  const [models, setModels] = useState({ providers: [], default: null });
-  const [picked, setPicked] = useState({});
-  const [customPrompt, setCustomPrompt] = useState('');
-  const [modelValue, setModelValue] = useState({ provider: '', model: '', reasoningEffort: '' });
-  const [includeGit, setIncludeGit] = useState(true);
-  const [includePack, setIncludePack] = useState(true);
-  const [result, setResult] = useState(props.initialResult || null);
-  const [running, setRunning] = useState(false);
-  const [error, setError] = useState('');
-  const [elapsedMs, setElapsedMs] = useState(0);
-  /* 结果页里被勾选的问题（用于一键复制修复提示词）。 */
-  const [chosenFindings, setChosenFindings] = useState({});
-  const [copied, setCopied] = useState(false);
-  const aliveRef = useRef(true);
-
-  useEffect(() => {
-    aliveRef.current = true;
-    return () => { aliveRef.current = false; };
-  }, []);
-
-  /* 打开时若已带结果（用户点了摘要卡片），直接进结果页。 */
-  useEffect(() => {
-    if (!props.open) return;
-    if (props.initialResult) {
-      setResult(props.initialResult);
-      setStep('result');
-    } else if (!result) {
-      setStep(props.initialStep || 'configure');
-    }
-  }, [props.open, props.initialResult, props.initialStep, result]);
-
-  useEffect(() => {
-    if (!props.open) return undefined;
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await api(ctx, API + '/review/presets');
-        if (cancelled || !aliveRef.current) return;
-        setPresets({
-          builtin: (data && data.builtin) || [],
-          custom: (data && data.custom) || [],
-          categories: (data && data.categories) || [],
-        });
-      } catch (err) {
-        if (!cancelled && aliveRef.current) setError(err.message);
-      }
-      try {
-        const data = await api(ctx, API + '/review/models');
-        if (cancelled || !aliveRef.current) return;
-        setModels({ providers: (data && data.providers) || [], default: (data && data.default) || null });
-        if (data && data.default) {
-          setModelValue({
-            provider: data.default.provider || '',
-            model: data.default.model || '',
-            reasoningEffort: data.default.reasoningEffort || '',
-          });
-        }
-      } catch { /* 没有模型也能只跑规则扫描 */ }
-    })();
-    return () => { cancelled = true; };
-  }, [ctx, props.open]);
-
-  useEffect(() => {
-    if (!running) return undefined;
-    const startedAt = Date.now();
-    setElapsedMs(0);
-    const timer = setInterval(() => {
-      if (aliveRef.current) setElapsedMs(Date.now() - startedAt);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [running]);
-
-  const togglePreset = (id) => setPicked((prev) => ({ ...prev, [id]: !prev[id] }));
-  const allPresets = [...presets.builtin, ...presets.custom];
-  const selectedIds = Object.keys(picked).filter((id) => picked[id]);
-  const providerList = models.providers || [];
-  const activeProvider = providerList.find((row) => row.id === modelValue.provider);
-  const modelList = (activeProvider && activeProvider.models) || [];
-
-  const run = async () => {
-    setRunning(true);
-    setError('');
-    setResult(null);
-    setChosenFindings({});
-    setStep('running');
-    try {
-      const data = await api(ctx, API + '/review/project', {
-        method: 'POST',
-        body: {
-          path: props.cwd,
-          presetIds: selectedIds,
-          customPrompt: customPrompt.trim(),
-          provider: modelValue.provider,
-          model: modelValue.model,
-          reasoningEffort: modelValue.reasoningEffort || undefined,
-          includeGit,
-          includePack,
-        },
-      });
-      if (!aliveRef.current) return;
-      setResult(data);
-      setStep('result');
-      if (typeof props.onReviewed === 'function') props.onReviewed(data);
-    } catch (err) {
-      if (!aliveRef.current) return;
-      setError(err.message);
-      setStep('configure');
-    } finally {
-      if (aliveRef.current) setRunning(false);
-    }
-  };
-
-  const close = () => {
-    setRunning(false);
-    setError('');
-    props.onClose();
-  };
-
-  if (!props.open) return null;
-
-  /* ---- 配置页 ---- */
-  const configureBody = [
-    h('div', { className: 'dsh-push-rv-head', key: 'head' },
-      h('span', { className: 'dsh-push-rv-title' }, t('pjReviewTitle')),
-      h('span', { className: 'dsh-push-rv-spacer' }),
-      h('button', {
-        type: 'button', className: 'dsh-push-iconbtn',
-        title: t('rvClose'), 'aria-label': t('rvClose'), onClick: close,
-      }, h(Icon, { name: 'close', size: 13 }))),
-
-    h('div', { className: 'dsh-push-rv-sub', key: 'model' },
-      h('span', { className: 'dsh-push-rv-sub-label' }, t('rvModel')),
-      h('select', {
-        className: 'dsh-push-select',
-        value: modelValue.provider,
-        onChange: (e) => setModelValue({ provider: e.target.value, model: '', reasoningEffort: '' }),
-      },
-        h('option', { value: '' }, t('rvNoModel')),
-        providerList.map((row) => h('option', { key: row.id, value: row.id }, row.name || row.id))),
-      h('select', {
-        className: 'dsh-push-select',
-        value: modelValue.model,
-        disabled: modelList.length === 0,
-        onChange: (e) => setModelValue(Object.assign({}, modelValue, { model: e.target.value, reasoningEffort: '' })),
-      },
-        h('option', { value: '' }, '—'),
-        modelList.map((row) => h('option', { key: row.id, value: row.id }, row.name || row.id)))),
-
-    /* 审查范围：这是「统一入口」的核心，一个开关决定覆盖哪些内容。 */
-    h('div', { className: 'dsh-push-rv-sub', key: 'scope' },
-      h('span', { className: 'dsh-push-rv-sub-label' }, t('pjScope')),
-      h('label', { className: 'dsh-push-inline' },
-        h('input', {
-          type: 'checkbox', checked: includeGit,
-          onChange: (e) => setIncludeGit(e.target.checked),
-        }),
-        h('span', { className: 'dsh-push-row-hint' }, t('pjScopeGit'))),
-      h('label', { className: 'dsh-push-inline' },
-        h('input', {
-          type: 'checkbox', checked: includePack,
-          onChange: (e) => setIncludePack(e.target.checked),
-        }),
-        h('span', { className: 'dsh-push-row-hint' }, t('pjScopeNpm')))),
-
-    h('div', { className: 'dsh-push-rv-divider', key: 'd1' }),
-
-    h('div', { className: 'dsh-push-rv-scroll', key: 'presets' },
-      presets.categories.map((category) => {
-        const inCategory = allPresets.filter((preset) => preset.category === category.id);
-        if (inCategory.length === 0) return null;
-        return h('div', { className: 'dsh-push-rv-group', key: category.id },
-          h('div', { className: 'dsh-push-rv-group-head' }, category.label || category.title),
-          h('div', { className: 'dsh-push-rv-cards' }, inCategory.map((preset) => {
-            const on = Boolean(picked[preset.id]);
-            return h('button', {
-              key: preset.id, type: 'button',
-              className: 'dsh-push-rv-card' + (on ? ' is-on' : ''),
-              'aria-pressed': on ? 'true' : 'false',
-              onClick: () => togglePreset(preset.id),
-            },
-              h('span', { className: 'dsh-push-rv-card-check' },
-                on ? h(Icon, { name: 'check', size: 11 }) : null),
-              h('span', { className: 'dsh-push-rv-card-main' },
-                h('span', { className: 'dsh-push-rv-card-title' }, preset.title),
-                h('span', { className: 'dsh-push-rv-card-desc' }, preset.description || '')));
-          })));
-      })),
-
-    h('div', { className: 'dsh-push-rv-divider', key: 'd2' }),
-
-    h('div', { className: 'dsh-push-rv-custom', key: 'custom' },
-      h('div', { className: 'dsh-push-rv-custom-head' }, h('span', null, t('rvCustomPrompt'))),
-      h('textarea', {
-        className: 'dsh-push-rv-textarea',
-        placeholder: t('rvCustomPlaceholder'),
-        value: customPrompt,
-        onChange: (e) => setCustomPrompt(e.target.value),
-      })),
-
-    props.cwd === ''
-      ? h('div', { className: 'dsh-push-error dsh-push-rv-error', key: 'nodir' }, t('pjNeedDir'))
-      : null,
-    error ? h('div', { className: 'dsh-push-error dsh-push-rv-error', key: 'err' }, error) : null,
-  ];
-
-  /* ---- 运行中 ---- */
-  const runningBody = [
-    h('div', { className: 'dsh-push-rv-head', key: 'head' },
-      h('span', { className: 'dsh-push-rv-title' }, t('pjReviewRunning')),
-      h('span', { className: 'dsh-push-rv-spacer' }),
-      h('button', {
-        type: 'button', className: 'dsh-push-iconbtn',
-        title: t('rvClose'), 'aria-label': t('rvClose'), onClick: close,
-      }, h(Icon, { name: 'close', size: 13 }))),
-    h('div', { className: 'dsh-push-rv-scroll', key: 'body' },
-      h('div', { className: 'dsh-push-npm-reviewrunning' },
-        h('div', { className: 'dsh-push-npm-step' },
-          h('span', { className: 'dsh-push-npm-step-dot' + (includeGit ? ' is-done' : '') }),
-          h('span', null, t('pjStepGit'))),
-        h('div', { className: 'dsh-push-npm-step' },
-          h('span', { className: 'dsh-push-npm-step-dot' + (includePack ? ' is-done' : '') }),
-          h('span', null, t('pjStepNpm'))),
-        h('div', { className: 'dsh-push-npm-step' },
-          h('span', { className: 'dsh-push-npm-step-dot is-active' }),
-          h('span', null, modelValue.model
-            ? t('pjStepModel', { model: modelValue.model })
-            : t('pjStepRules'))),
-        h('div', { className: 'dsh-push-npm-elapsed' },
-          t('npmReviewElapsed', { s: Math.floor(elapsedMs / 1000) })),
-        h('div', { className: 'dsh-push-hint' }, t('pjWaitHint')))),
-  ];
-
-  /* ---- 结果页：可多选 + 一键复制修复提示词 ---- */
-  const findings = (result && result.findings) || [];
-  const chosenList = findings.filter((row, index) => chosenFindings[index]);
-  const toggleFinding = (index) => setChosenFindings((prev) => ({ ...prev, [index]: !prev[index] }));
-  const allChosen = findings.length > 0 && chosenList.length === findings.length;
-
-  const copyFix = async () => {
-    const target = chosenList.length > 0 ? chosenList : findings;
-    const ok = await copyText(buildFixPrompt(target, props.cwd));
-    if (aliveRef.current) {
-      setCopied(ok);
-      setTimeout(() => { if (aliveRef.current) setCopied(false); }, 2000);
-    }
-  };
-
-  const findingCard = (finding, index) => h('label', {
-    key: index,
-    className: 'dsh-push-rv-finding ' + (SEVERITY_TONE[finding.severity] || '')
-      + (chosenFindings[index] ? ' is-picked' : ''),
-  },
-    h('input', {
-      type: 'checkbox',
-      className: 'dsh-push-rv-finding-pick',
-      checked: Boolean(chosenFindings[index]),
-      onChange: () => toggleFinding(index),
-    }),
-    h('span', { className: 'dsh-push-rv-finding-body' },
-      h('span', { className: 'dsh-push-rv-finding-head' },
-        h('span', { className: 'dsh-push-rv-sev' },
-          h('span', { className: 'dsh-push-rv-dot' }),
-          t(SEVERITY_LABEL[finding.severity] || 'rvSeverityInfo')),
-        finding.scope
-          ? h('span', { className: 'dsh-push-pill dsh-push-pill--idle' }, finding.scope)
-          : null,
-        h('span', { className: 'dsh-push-rv-finding-title' }, finding.title)),
-      finding.detail ? h('span', { className: 'dsh-push-rv-finding-detail' }, finding.detail) : null,
-      finding.file ? h('span', { className: 'dsh-push-rv-finding-file' }, finding.file) : null));
-
-  const resultBody = [
-    h('div', { className: 'dsh-push-rv-head', key: 'head' },
-      h('span', { className: 'dsh-push-rv-title' }, t('pjReviewResult')),
-      h('span', { className: 'dsh-push-rv-spacer' }),
-      h('button', {
-        type: 'button', className: 'dsh-push-iconbtn',
-        title: t('rvClose'), 'aria-label': t('rvClose'), onClick: close,
-      }, h(Icon, { name: 'close', size: 13 }))),
-
-    h('div', { className: 'dsh-push-rv-summary', key: 'summary' }, (result && result.summary) || ''),
-
-    result && result.degraded
-      ? h('div', { className: 'dsh-push-rv-muted', key: 'degraded' }, t('rvDegraded'))
-      : null,
-
-    result && (result.skipped || []).length > 0
-      ? h('div', { className: 'dsh-push-rv-muted', key: 'skipped' },
-        t('pjSkipped') + ' ' + result.skipped.map((row) => row.scope + '：' + row.reason).join('；'))
-      : null,
-
-    h('div', { className: 'dsh-push-rv-scroll', key: 'findings' },
-      findings.length === 0
-        ? h('div', { className: 'dsh-push-ok' }, t('rvNoFindings'))
-        : h('div', { className: 'dsh-push-rv-findings' }, findings.map(findingCard))),
-  ];
-
-  /* ---- footer ---- */
-  const configureFooter = [
-    h('span', { className: 'dsh-push-rv-muted', key: 'count' },
-      selectedIds.length > 0 ? t('rvSelected', { n: selectedIds.length }) : t('rvSelectionEmpty')),
-    h('span', { className: 'dsh-push-rv-spacer', key: 'spacer' }),
-    h(Btn, { key: 'cancel', onClick: close }, t('rvCancel')),
-    h(Btn, {
-      key: 'run', kind: 'primary',
-      disabled: running || props.cwd === '',
-      onClick: run,
-    }, t('pjRun')),
-  ];
-
-  const runningFooter = [
-    h('span', { className: 'dsh-push-rv-muted', key: 'busy' }, t('rvRunningFooter')),
-    h('span', { className: 'dsh-push-rv-spacer', key: 'spacer' }),
-    h(Btn, { key: 'cancel', onClick: close }, t('rvCancel')),
-  ];
-
-  const resultFooter = [
-    h('span', { className: 'dsh-push-rv-muted', key: 'count' },
-      chosenList.length > 0
-        ? t('pjChosen', { n: chosenList.length })
-        : t('pjChooseHint')),
-    /* 全选/取消全选：问题多时不用一个个点。 */
-    findings.length > 1
-      ? h(Btn, {
-        key: 'all',
-        mini: true,
-        onClick: () => {
-          const next = {};
-          if (!allChosen) findings.forEach((row, index) => { next[index] = true; });
-          setChosenFindings(next);
-        },
-      }, allChosen ? t('pjChooseNone') : t('pjChooseAll'))
-      : null,
-    h(Btn, {
-      key: 'copy',
-      mini: true,
-      disabled: findings.length === 0,
-      onClick: copyFix,
-    }, copied ? t('pjCopied') : t('pjCopyPrompt')),
-    h('span', { className: 'dsh-push-rv-spacer', key: 'spacer' }),
-    h(Btn, { key: 'again', onClick: () => { setResult(null); setStep('configure'); } }, t('rvRunAgain')),
-    h(Btn, { key: 'done', kind: 'primary', onClick: close }, t('rvDone')),
-  ];
-
-  return h(Modal, {
-    open: props.open,
-    bare: true,
-    wide: true,
-    onClose: close,
-    footer: step === 'result' ? resultFooter : (step === 'running' ? runningFooter : configureFooter),
-  }, step === 'running' ? runningBody : (step === 'result' ? resultBody : configureBody));
-}
-
-/* ───────────── npm 发布前审查（复用 GitHub 那套选择方式） ───────────── */
-
-/**
- * 发布前审查对话框。
- *
- * 选择方式与 GitHub 的推送前审查完全一致：勾选审查项、选模型与思考强度、
- * 可加自定义要求。差别只在审查对象——那边看 git diff，这里看「即将发布
- * 的包内容」。
- *
- * 复用同一个 /review/presets 与 /review/models 数据源，所以用户在设置里
- * 保存的自定义预设，两边都能用。
- *
- * @param {{open: boolean, ctx: object, cwd: string, onClose: () => void,
- *   onReviewed?: (result: object) => void}} props
- */
-function NpmReviewDialog(props) {
-  const ctx = props.ctx;
-  const [step, setStep] = useState('configure');
-  const [presets, setPresets] = useState({ builtin: [], custom: [], categories: [] });
-  const [models, setModels] = useState({ providers: [], default: null });
-  const [picked, setPicked] = useState({});
-  const [customPrompt, setCustomPrompt] = useState('');
-  const [modelValue, setModelValue] = useState({ provider: '', model: '', reasoningEffort: '' });
-  const [result, setResult] = useState(null);
-  const [running, setRunning] = useState(false);
-  // 已用时间：让「还在跑」和「卡死了」可以区分。
-  const [elapsedMs, setElapsedMs] = useState(0);
-  /* 运行期间每秒刷新已用时间。清理函数确保关闭后不再计时。
-   * 这个计时器是「让人理解在等什么」的关键：
-   * 没有它，界面停在同一个画面，用户无法区分「还在跑」与「卡死了」。 */
-  useEffect(() => {
-    if (!running) return undefined;
-    const startedAt = Date.now();
-    setElapsedMs(0);
-    const timer = setInterval(() => {
-      if (aliveRef.current) setElapsedMs(Date.now() - startedAt);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [running]);
-  const [error, setError] = useState('');
-  const aliveRef = useRef(true);
-
-  useEffect(() => {
-    aliveRef.current = true;
-    return () => { aliveRef.current = false; };
-  }, []);
-
-  /* 每次打开都重新拉目录：设置里刚改的预设应当立即可见。 */
-  useEffect(() => {
-    if (!props.open) return undefined;
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await api(ctx, API + '/review/presets');
-        if (cancelled || !aliveRef.current) return;
-        setPresets({
-          builtin: (data && data.builtin) || [],
-          custom: (data && data.custom) || [],
-          categories: (data && data.categories) || [],
-        });
-      } catch (err) {
-        if (!cancelled && aliveRef.current) setError(err.message);
-      }
-      try {
-        const data = await api(ctx, API + '/review/models');
-        if (cancelled || !aliveRef.current) return;
-        setModels({
-          providers: (data && data.providers) || [],
-          default: (data && data.default) || null,
-        });
-        if (data && data.default) {
-          setModelValue({
-            provider: data.default.provider || '',
-            model: data.default.model || '',
-            reasoningEffort: data.default.reasoningEffort || '',
-          });
-        }
-      } catch { /* 没有模型也能只跑规则扫描 */ }
-    })();
-    return () => { cancelled = true; };
-  }, [ctx, props.open]);
-
-  const reset = () => {
-    setStep('configure');
-    setResult(null);
-    setError('');
-    setRunning(false);
-  };
-
-  const togglePreset = (id) => setPicked((prev) => ({ ...prev, [id]: !prev[id] }));
-
-  const allPresets = [...presets.builtin, ...presets.custom];
-  const selectedIds = Object.keys(picked).filter((id) => picked[id]);
-
-  const run = async () => {
-    setRunning(true);
-    setError('');
-    setResult(null);
-    setStep('running');
-    try {
-      const data = await api(ctx, API + '/npm/review/run', {
-        method: 'POST',
-        body: {
-          path: props.cwd,
-          presetIds: selectedIds,
-          customPrompt: customPrompt.trim(),
-          provider: modelValue.provider,
-          model: modelValue.model,
-          reasoningEffort: modelValue.reasoningEffort || undefined,
-        },
-      });
-      if (!aliveRef.current) return;
-      setResult(data);
-      setStep('result');
-      if (typeof props.onReviewed === 'function') props.onReviewed(data);
-    } catch (err) {
-      if (!aliveRef.current) return;
-      setError(err.message);
-      setStep('configure');
-    } finally {
-      if (aliveRef.current) setRunning(false);
-    }
-  };
-
-  if (!props.open) return null;
-
-  const providerList = models.providers || [];
-  const activeProvider = providerList.find((row) => row.id === modelValue.provider);
-  const modelList = (activeProvider && activeProvider.models) || [];
-
-  /* ---- 配置页：结构与 GitHub 的 ReviewDialog 一致 ---- */
-  const configureBody = [
-    h('div', { className: 'dsh-push-rv-head', key: 'head' },
-      h('span', { className: 'dsh-push-rv-title' }, t('npmReviewTitle')),
-      h('span', { className: 'dsh-push-rv-spacer' }),
-      h('button', {
-        type: 'button',
-        className: 'dsh-push-iconbtn',
-        title: t('rvClose'),
-        'aria-label': t('rvClose'),
-        onClick: props.onClose,
-      }, h(Icon, { name: 'close', size: 13 }))),
-
-    h('div', { className: 'dsh-push-rv-sub', key: 'model' },
-      h('span', { className: 'dsh-push-rv-sub-label' }, t('rvModel')),
-      h('select', {
-        className: 'dsh-push-select',
-        value: modelValue.provider,
-        onChange: (e) => setModelValue({ provider: e.target.value, model: '', reasoningEffort: '' }),
-      },
-        h('option', { value: '' }, t('rvNoModel')),
-        providerList.map((row) => h('option', { key: row.id, value: row.id }, row.name || row.id))),
-      h('select', {
-        className: 'dsh-push-select',
-        value: modelValue.model,
-        disabled: modelList.length === 0,
-        onChange: (e) => setModelValue(Object.assign({}, modelValue, { model: e.target.value, reasoningEffort: '' })),
-      },
-        h('option', { value: '' }, '—'),
-        modelList.map((row) => h('option', { key: row.id, value: row.id }, row.name || row.id)))),
-
-    h('div', { className: 'dsh-push-rv-divider', key: 'd1' }),
-
-    /* 唯一可滚动的区域：预设可能很多，其余部分保持不动、页脚始终可达。 */
-    h('div', { className: 'dsh-push-rv-scroll', key: 'presets' },
-      presets.categories.map((category) => {
-        const inCategory = allPresets.filter((preset) => preset.category === category.id);
-        if (inCategory.length === 0) return null;
-        return h('div', { className: 'dsh-push-rv-group', key: category.id },
-          h('div', { className: 'dsh-push-rv-group-head' }, category.label || category.title),
-          h('div', { className: 'dsh-push-rv-cards' }, inCategory.map((preset) => {
-            const on = Boolean(picked[preset.id]);
-            return h('button', {
-              key: preset.id,
-              type: 'button',
-              className: 'dsh-push-rv-card' + (on ? ' is-on' : ''),
-              'aria-pressed': on ? 'true' : 'false',
-              onClick: () => togglePreset(preset.id),
-            },
-              h('span', { className: 'dsh-push-rv-card-check' },
-                on ? h(Icon, { name: 'check', size: 11 }) : null),
-              h('span', { className: 'dsh-push-rv-card-main' },
-                h('span', { className: 'dsh-push-rv-card-title' }, preset.title),
-                h('span', { className: 'dsh-push-rv-card-desc' }, preset.description || '')));
-          })));
-      })),
-
-    h('div', { className: 'dsh-push-rv-divider', key: 'd2' }),
-
-    h('div', { className: 'dsh-push-rv-custom', key: 'custom' },
-      h('div', { className: 'dsh-push-rv-custom-head' },
-        h('span', null, t('rvCustomPrompt'))),
-      h('textarea', {
-        className: 'dsh-push-rv-textarea',
-        placeholder: t('rvCustomPlaceholder'),
-        value: customPrompt,
-        onChange: (e) => setCustomPrompt(e.target.value),
-      })),
-
-    props.cwd === ''
-      ? h('div', { className: 'dsh-push-error dsh-push-rv-error', key: 'nodir' }, t('npmReviewNeedDir'))
-      : null,
-    error ? h('div', { className: 'dsh-push-error dsh-push-rv-error', key: 'err' }, error) : null,
-  ];
-
-  const configureFooter = [
-    h('span', { className: 'dsh-push-rv-muted', key: 'count' },
-      selectedIds.length > 0
-        ? t('rvSelected', { n: selectedIds.length })
-        : t('rvSelectionEmpty')),
-    h('span', { className: 'dsh-push-rv-spacer', key: 'spacer' }),
-    h('span', { className: 'dsh-push-rv-muted', key: 'busyhint' },
-      running ? t('rvRunningFooter') : ''),
-    h(Btn, { key: 'cancel', onClick: props.onClose }, t('rvCancel')),
-    h(Btn, {
-      key: 'run',
-      kind: 'primary',
-      disabled: running || props.cwd === '',
-      onClick: run,
-    }, running ? t('rvRunning') : t('rvRun')),
-  ];
-
-  /* ---- 结果页 ---- */
-  const findings = (result && result.findings) || [];
-  const blockers = findings.filter((row) => row.severity === 'blocker').length;
-
-  const resultBody = [
-    h('div', { className: 'dsh-push-rv-head', key: 'head' },
-      h('span', { className: 'dsh-push-rv-title' }, t('npmReviewResultTitle')),
-      h('span', { className: 'dsh-push-rv-spacer' }),
-      h('button', {
-        type: 'button',
-        className: 'dsh-push-iconbtn',
-        title: t('rvClose'),
-        'aria-label': t('rvClose'),
-        onClick: props.onClose,
-      }, h(Icon, { name: 'close', size: 13 }))),
-
-    h('div', { className: 'dsh-push-rv-summary', key: 'summary' },
-      (result && result.summary) || ''),
-
-    result && result.degraded
-      ? h('div', { className: 'dsh-push-rv-muted', key: 'degraded' }, t('rvDegraded'))
-      : null,
-    props.cwd === ''
-      ? null
-      : null,
-
-    h('div', { className: 'dsh-push-rv-scroll', key: 'findings' },
-      findings.length === 0
-        ? h('div', { className: 'dsh-push-ok' }, t('rvNoFindings'))
-        : h('div', { className: 'dsh-push-rv-findings' }, findings.map((finding, index) => h('div', {
-          key: (finding.id || finding.file || 'f') + ':' + index,
-          className: 'dsh-push-rv-finding ' + (SEVERITY_TONE[finding.severity] || ''),
-        },
-          h('div', { className: 'dsh-push-rv-finding-head' },
-            h('span', { className: 'dsh-push-rv-sev' },
-              h('span', { className: 'dsh-push-rv-dot' }),
-              t(SEVERITY_LABEL[finding.severity] || 'rvSeverityInfo')),
-            h('span', { className: 'dsh-push-rv-finding-title' }, finding.title)),
-          finding.detail
-            ? h('div', { className: 'dsh-push-rv-finding-detail' }, finding.detail)
-            : null,
-          finding.file
-            ? h('div', { className: 'dsh-push-rv-finding-file' }, finding.file)
-            : null)))),
-
-    blockers > 0
-      ? h('div', { className: 'dsh-push-error dsh-push-rv-error', key: 'blocked' }, t('npmReviewBlocker'))
-      : null,
-  ];
-
-  const resultFooter = [
-    h('span', { className: 'dsh-push-rv-spacer', key: 'spacer' }),
-    h(Btn, { key: 'again', onClick: reset }, t('rvRunAgain')),
-    h(Btn, { key: 'done', kind: 'primary', onClick: () => { reset(); props.onClose(); } }, t('rvDone')),
-  ];
-
-  /* ---- 运行中：说明正在做什么，并显示已用时间 ---- */
-  const runningBody = [
-    h('div', { className: 'dsh-push-rv-head', key: 'head' },
-      h('span', { className: 'dsh-push-rv-title' }, t('npmReviewRunningTitle')),
-      h('span', { className: 'dsh-push-rv-spacer' }),
-      h('button', {
-        type: 'button',
-        className: 'dsh-push-iconbtn',
-        title: t('rvClose'),
-        'aria-label': t('rvClose'),
-        onClick: props.onClose,
-      }, h(Icon, { name: 'close', size: 13 }))),
-
-    h('div', { className: 'dsh-push-rv-scroll', key: 'body' },
-      h('div', { className: 'dsh-push-npm-reviewrunning' },
-        /* 三步说明：用户能对上「现在到哪一步了」。 */
-        h('div', { className: 'dsh-push-npm-step' },
-          h('span', { className: 'dsh-push-npm-step-dot is-done' }),
-          h('span', null, t('npmReviewStep1'))),
-        h('div', { className: 'dsh-push-npm-step' },
-          h('span', { className: 'dsh-push-npm-step-dot is-done' }),
-          h('span', null, t('npmReviewStep2'))),
-        h('div', { className: 'dsh-push-npm-step' },
-          h('span', { className: 'dsh-push-npm-step-dot is-active' }),
-          h('span', null,
-            modelValue.model
-              ? t('npmReviewStep3Model', { model: modelValue.model })
-              : t('npmReviewStep3Rules'))),
-
-        h('div', { className: 'dsh-push-npm-elapsed' },
-          t('npmReviewElapsed', { s: Math.floor(elapsedMs / 1000) })),
-
-        h('div', { className: 'dsh-push-hint' }, t('npmReviewWaitHint')),
-
-        /* 没有模型时会很快，有模型则可能需要几十秒。 */
-        modelValue.model
-          ? h('div', { className: 'dsh-push-row-hint' }, t('npmReviewSlowHint'))
-          : null)),
-  ];
-
-  return h(Modal, {
-    open: props.open,
-    // bare：对话框自己渲染头部（标题 + 关闭），避免出现两条标题栏。
-    bare: true,
-    wide: true,
-    onClose: () => { reset(); props.onClose(); },
-    footer: step === 'result' ? resultFooter : configureFooter,
-  }, step === 'running' ? runningBody
-    : (step === 'result' ? resultBody : configureBody));
-}
+/* 统一项目审查已迁到 dsh-devdock-review 独立插件。 */
+/* npm 发布前审查已迁到 dsh-devdock-review 独立插件。 */
 /* ───────────── npm 包卡片 + 管理弹窗（对齐 GitHub 的列表/卡片） ───────────── */
 
 /**
@@ -7023,7 +6443,6 @@ function NpmPackageModal(props) {
   const [needOtp, setNeedOtp] = useState(false);
   const [publishArm, setPublishArm] = useState(false);
   /* 发布前审查：与 GitHub 推送一致的两步流程。 */
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewDone, setReviewDone] = useState(null);
 
   const aliveRef = useRef(true);
@@ -7185,16 +6604,12 @@ function NpmPackageModal(props) {
     h('div', { className: 'dsh-push-row-hint' },
       t('npmPublishVersionNote', { version: publishVersion || '—' })),
     /* 审查入口：和 GitHub 推送面板一样，先看清楚再发。 */
-    h('div', { className: 'dsh-push-inline' },
-      h(Btn, { mini: true, disabled: busy || !cwd, onClick: () => setReviewOpen(true) },
-        t('npmReviewOpen'))),
-
-    /* 摘要可点击：直接看结果，不必重新跑一次审查。 */
+    
+    /* 上一轮审查的摘要。它不再是按钮：审查入口（ReviewEntry）自己持有打开
+     * 状态，而这个摘要留在外面无法驱动它。做成纯展示就没有"点了没反应"。 */
     reviewDone
-      ? h('button', {
-        type: 'button',
+      ? h('div', {
         className: 'dsh-push-npm-reviewsummary',
-        onClick: () => setReviewOpen(true),
       },
         h('div', { className: 'dsh-push-npm-facts' },
           packageFact(t('npmReviewFindings'), String((reviewDone.findings || []).length)),
@@ -7250,15 +6665,7 @@ function NpmPackageModal(props) {
     h('div', { className: 'dsh-push-modal-body' },
       error && tab !== 'publish' ? h('div', { className: 'dsh-push-error' }, error) : null,
       page),
-    h(ProjectReviewDialog, {
-      open: reviewOpen,
-      ctx,
-      cwd,
-      // 已有结果时直接进结果页：摘要是「看结果」，不是「再跑一次」。
-      initialResult: reviewDone,
-      onClose: () => setReviewOpen(false),
-      onReviewed: (data) => setReviewDone(data),
-    }));
+    h(ReviewEntry, { dialog: 'NpmDialog', ctx, initialResult: reviewDone, onReviewed: (data) => setReviewDone(data) }));
 }
 
 /* ───────────── npm 账号卡片（仅设置页） ───────────── */
@@ -7447,7 +6854,6 @@ function NpmSearchPanel(props) {
   const [managePkg, setManagePkg] = useState(null);
   // 目录 + 发布前审查：侧栏没有 scope，自己记一个目录。
   const dirState = useNpmDir(ctx, props.cwd || '');
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewDone, setReviewDone] = useState(null);
   const aliveRef = useRef(true);
 
@@ -7600,7 +7006,7 @@ function NpmSearchPanel(props) {
         })
         : t('npmReviewHintShort')),
     h('span', { className: 'dsh-push-page-spacer' }),
-    h(Btn, { mini: true, onClick: () => setReviewOpen(true) }, t('npmReviewOpen')));
+    );
 
   return h('div', { className: 'dsh-push-npm-browse' },
     searchRow,
@@ -7627,13 +7033,7 @@ function NpmSearchPanel(props) {
       onClose: () => setManagePkg(null),
       onChanged: () => { if (term === '') loadMine(); else search(term); },
     }),
-    h(ProjectReviewDialog, {
-      open: reviewOpen,
-      ctx,
-      cwd: dirState.dir,
-      onClose: () => setReviewOpen(false),
-      onReviewed: (data) => setReviewDone(data),
-    }));
+    h(ReviewEntry, { dialog: 'NpmDialog', ctx, cwd: dirState.dir, onReviewed: (data) => setReviewDone(data) }));
 }
 
 /**
@@ -7866,7 +7266,6 @@ function NpmProjectPanel(props) {
   // 目录：工作区标签页有 scope 时以它为准，否则用面板里选的。
   const dirState = useNpmDir(ctx, props.cwd || '');
   const cwd = dirState.dir;
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewDone, setReviewDone] = useState(null);
   const aliveRef = useRef(true);
 
@@ -7905,15 +7304,9 @@ function NpmProjectPanel(props) {
       h('div', { className: 'dsh-push-group' },
         h('div', { className: 'dsh-push-group-head' },
           h('span', null, t('npmReviewTitle')),
-          h(Btn, { mini: true, onClick: () => setReviewOpen(true) }, t('npmReviewOpen'))),
+          ),
         h('div', { className: 'dsh-push-row-hint' }, t('npmReviewHint'))),
-      h(ProjectReviewDialog, {
-        open: reviewOpen,
-        ctx,
-        cwd,
-        onClose: () => setReviewOpen(false),
-        onReviewed: (data) => setReviewDone(data),
-      }));
+      h(ReviewEntry, { dialog: 'NpmDialog', ctx, onReviewed: (data) => setReviewDone(data) }));
   }
 
   /* 没有 package.json：给出创建入口，而不是一句死路提示。 */
@@ -7975,7 +7368,7 @@ function NpmProjectPanel(props) {
     h('div', { className: 'dsh-push-group' },
       h('div', { className: 'dsh-push-group-head' },
         h('span', null, t('npmReviewTitle')),
-        h(Btn, { mini: true, onClick: () => setReviewOpen(true) }, t('npmReviewOpen'))),
+        ),
       reviewDone
         ? h('div', { className: 'dsh-push-npm-facts' },
           packageFact(t('npmReviewFindings'), String((reviewDone.findings || []).length)),
@@ -7985,15 +7378,7 @@ function NpmProjectPanel(props) {
 
     h(NpmPackPanel, { ctx, cwd }),
     h(NpmDepsSection, { ctx, cwd }),
-    h(ProjectReviewDialog, {
-      open: reviewOpen,
-      ctx,
-      cwd,
-      // 已有结果时直接进结果页：摘要是「看结果」，不是「再跑一次」。
-      initialResult: reviewDone,
-      onClose: () => setReviewOpen(false),
-      onReviewed: (data) => setReviewDone(data),
-    }));
+    h(ReviewEntry, { dialog: 'NpmDialog', ctx, initialResult: reviewDone, onReviewed: (data) => setReviewDone(data) }));
 }
 
 /* ───────────── Cloudflare 模块：账号卡片 + 概览 ───────────── */
@@ -9419,7 +8804,6 @@ function NpmSection(props) {
   const [managePkg, setManagePkg] = useState(null);
   // 设置页同样自己记一个目录；三处共用同一个偏好键。
   const dirState = useNpmDir(ctx, '');
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewDone, setReviewDone] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -9494,7 +8878,7 @@ function NpmSection(props) {
         h('span', null, t('npmPackagesSection')),
         h(Btn, { mini: true, disabled: busy, onClick: refresh },
           busy ? t('loading') : t('refresh')),
-        h(Btn, { mini: true, onClick: () => setReviewOpen(true) }, t('npmReviewOpen'))),
+        ),
       viewSwitch,
       error ? h('div', { className: 'dsh-push-error' }, error) : null,
       list),
@@ -9507,13 +8891,7 @@ function NpmSection(props) {
       onClose: () => setManagePkg(null),
       onChanged: loadPackages,
     }),
-    h(ProjectReviewDialog, {
-      open: reviewOpen,
-      ctx,
-      cwd: dirState.dir,
-      onClose: () => setReviewOpen(false),
-      onReviewed: (data) => setReviewDone(data),
-    }));
+    h(ReviewEntry, { dialog: 'NpmDialog', ctx, cwd: dirState.dir, onReviewed: (data) => setReviewDone(data) }));
 }
 
 /**
@@ -10321,37 +9699,6 @@ const SEVERITY_LABEL = {
   low: 'rvSeverityLow',
   info: 'rvSeverityInfo',
 };
-
-/** The composite provider+model value used by the model select. */
-function providerAndModel(value) {
-  if (!value || !value.provider || !value.model) return '';
-  return value.provider + '\u0000' + value.model;
-}
-
-/** The index of the selected effort, falling back to the model default. */
-function effortIndex(efforts, current, model) {
-  const wanted = current || (model && model.defaultEffort);
-  const found = efforts.findIndex((effort) => effort.id === wanted);
-  return found >= 0 ? found : 0;
-}
-
-/** The display name of the selected effort. */
-function effortName(efforts, current, model) {
-  const index = effortIndex(efforts, current, model);
-  const effort = efforts[index];
-  return effort ? (effort.name || effort.id) : '';
-}
-
-/** The effort display name for the confirmation row. */
-function effortLabelFor(models, value) {
-  const providers = (models && models.providers) || [];
-  const provider = providers.find((p) => p.id === value.provider);
-  const model = provider && (provider.models || []).find((m) => m.id === value.model);
-  const efforts = (model && model.efforts) || [];
-  if (efforts.length === 0) return '';
-  return effortName(efforts, value.reasoningEffort, model);
-}
-
 /** One labelled control row inside the review dialogs. */
 /* ═══════════════ repository cards + language bar ═══════════════ */
 
@@ -10461,7 +9808,6 @@ const LANG_ALIASES = new Map([
   ['kt', 'Kotlin'],
 ]);
 
-
 /**
  * The brand colour of a language, as GitHub shows it.
  *
@@ -10491,7 +9837,6 @@ function langColor(name) {
   const hue = hash % 360;
   return `hsl(${hue} 62% 52%)`;
 }
-
 
 /**
  * The proportion bar pinned to a card's bottom edge.
@@ -10774,542 +10119,6 @@ function RepoCard(props) {
     /* The bar is pinned to the bottom edge, inside the card's own border. */
     h(LanguageBar, { items: props.languages }));
 }
-
-
-function ReviewField(props) {
-  return h('div', { className: 'dsh-push-rv-field' },
-    h('span', { className: 'dsh-push-rv-field-label' }, props.label),
-    h('div', { className: 'dsh-push-rv-field-body' }, props.children));
-}
-
-/**
- * Model + reasoning-effort picker.
- *
- * Data comes from GET /review/models, which the Host enumerates through the
- * llm service, so this control always offers exactly what this host can run.
- * When the host has no model configuration the control says so and the review
- * falls back to its rule pass.
- */
-function ModelPicker(props) {
-  const models = props.models || { providers: [], default: null };
-  const value = props.value || {};
-  const providers = models.providers || [];
-
-  const currentProvider = providers.find((p) => p.id === value.provider);
-  const currentModel = currentProvider
-    ? (currentProvider.models || []).find((m) => m.id === value.model)
-    : null;
-  const efforts = (currentModel && currentModel.efforts) || [];
-  const showEffort = efforts.length > 0;
-
-  if (providers.length === 0) {
-    return h('span', { className: 'dsh-push-rv-muted' }, t('rvNoModels'));
-  }
-
-  return h('div', { className: 'dsh-push-rv-model' },
-    h('select', {
-      className: 'dsh-push-select dsh-push-rv-select',
-      value: providerAndModel(value),
-      onChange: (event) => {
-        const parts = String(event.target.value).split('\u0000');
-        const provider = providers.find((p) => p.id === parts[0]);
-        const model = provider && (provider.models || []).find((m) => m.id === parts[1]);
-        props.onChange({
-          provider: parts[0],
-          model: parts[1],
-          reasoningEffort: (model && model.defaultEffort) || '',
-        });
-      },
-    }, providers.flatMap((provider) => (provider.models || []).map((model) => h('option', {
-      key: provider.id + '\u0000' + model.id,
-      value: provider.id + '\u0000' + model.id,
-    }, (provider.name || provider.id) + ' / ' + (model.name || model.id))))),
-    showEffort
-      ? (efforts.length >= 3
-        // A slider reads better than a short ordered list of efforts, which is
-        // exactly what a reasoning scale is.
-        ? h('div', { className: 'dsh-push-rv-effort' },
-          h('input', {
-            className: 'dsh-push-rv-slider',
-            type: 'range',
-            min: 0,
-            max: efforts.length - 1,
-            step: 1,
-            value: String(effortIndex(efforts, value.reasoningEffort, currentModel)),
-            onChange: (event) => {
-              const effort = efforts[Number(event.target.value)];
-              if (effort) props.onChange({ ...value, reasoningEffort: effort.id });
-            },
-          }),
-          h('span', { className: 'dsh-push-rv-effort-label' },
-            effortName(efforts, value.reasoningEffort, currentModel)))
-        : h('select', {
-          className: 'dsh-push-select dsh-push-rv-select',
-          value: value.reasoningEffort || '',
-          onChange: (event) => props.onChange({ ...value, reasoningEffort: event.target.value }),
-        }, efforts.map((effort) => h('option', {
-          key: effort.id,
-          value: effort.id,
-        }, effort.name || effort.id))))
-      : null);
-}
-
-/**
- * The two-step review flow.
- *
- * Step 1 configures (presets, model, custom prompt); step 2 confirms and runs.
- * They are separate screens rather than one long form because the confirmation
- * is the user's last chance to see WHICH model will read their code and WHICH
- * files it will see.
- */
-function ReviewDialog(props) {
-  const ctx = props.ctx;
-  const [step, setStep] = useState('configure');
-  const [presets, setPresets] = useState({ builtin: [], custom: [], categories: [] });
-  const [models, setModels] = useState({ providers: [], default: null });
-  const [picked, setPicked] = useState({});
-  const [customPrompt, setCustomPrompt] = useState('');
-  const [modelValue, setModelValue] = useState({ provider: '', model: '', reasoningEffort: '' });
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [stagedOnly, setStagedOnly] = useState(false);
-  const [maxFiles, setMaxFiles] = useState(60);
-  const [saveOpen, setSaveOpen] = useState(false);
-  const [saveTitle, setSaveTitle] = useState('');
-  const [result, setResult] = useState(null);
-  const [running, setRunning] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [filesOpen, setFilesOpen] = useState(false);
-  const aliveRef = useRef(true);
-
-  useEffect(() => {
-    aliveRef.current = true;
-    return () => { aliveRef.current = false; };
-  }, []);
-
-  // Load the catalog once per open. A failure here is not fatal: the custom
-  // prompt alone is still a valid review.
-  useEffect(() => {
-    if (!props.open) return undefined;
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await api(ctx, API + '/review/presets');
-        if (cancelled || !aliveRef.current) return;
-        setPresets({
-          builtin: (data && data.builtin) || [],
-          custom: (data && data.custom) || [],
-          categories: (data && data.categories) || [],
-        });
-      } catch (err) {
-        if (!cancelled && aliveRef.current) setError(err.message);
-      }
-      try {
-        const data = await api(ctx, API + '/review/models');
-        if (cancelled || !aliveRef.current) return;
-        const list = data || { providers: [], default: null };
-        setModels(list);
-        const def = list.default;
-        const provider = def ? def.provider : '';
-        const model = def ? def.model : '';
-        let effort = '';
-        const group = (list.providers || []).find((p) => p.id === provider);
-        const entry = group && (group.models || []).find((m) => m.id === model);
-        if (entry && entry.defaultEffort) effort = entry.defaultEffort;
-        setModelValue({ provider, model, reasoningEffort: effort });
-      } catch {
-        // The picker renders its own "no model" state.
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [props.open, ctx]);
-
-  // An agent-initiated request arrives with a path and proposed items; seed
-  // the form from it so confirming is a single click. Declared BEFORE the
-  // catalog load so `picked` is ready by the time the cards render.
-  useEffect(() => {
-    if (!props.open) return;
-    const pending = props.pending;
-    if (!pending) return;
-    const next = {};
-    for (const id of (pending.presetIds || [])) next[id] = true;
-    setPicked(next);
-    if (typeof pending.customPrompt === 'string') setCustomPrompt(pending.customPrompt);
-    // A request always starts at the configuration step: the user must see
-    // and confirm the choices.
-    setStep('configure');
-    setResult(null);
-  }, [props.open, props.pending]);
-
-  useEffect(() => {
-    if (!notice) return undefined;
-    const id = setTimeout(() => { if (aliveRef.current) setNotice(''); }, 3000);
-    return () => clearTimeout(id);
-  }, [notice]);
-
-  const allPresets = [...presets.builtin, ...presets.custom];
-  const selectedIds = allPresets.filter((preset) => picked[preset.id]).map((preset) => preset.id);
-  const hasSelection = selectedIds.length > 0 || customPrompt.trim() !== '';
-
-  const togglePreset = (id) => {
-    setPicked((previous) => ({ ...previous, [id]: !previous[id] }));
-  };
-
-  const savePreset = async () => {
-    const title = saveTitle.trim();
-    const prompt = customPrompt.trim();
-    if (title === '' || prompt === '') return;
-    try {
-      const data = await api(ctx, API + '/review/presets', {
-        method: 'POST',
-        body: { title, prompt, category: 'custom' },
-      });
-      if (!aliveRef.current) return;
-      setSaveOpen(false);
-      setSaveTitle('');
-      setNotice(t('rvPresetSaved'));
-      const preset = data && data.preset;
-      if (preset) {
-        setPresets((previous) => ({ ...previous, custom: [...previous.custom, preset] }));
-        setPicked((previous) => ({ ...previous, [preset.id]: true }));
-      }
-    } catch (err) {
-      if (aliveRef.current) setError(err.message);
-    }
-  };
-
-  const deletePreset = async (id) => {
-    try {
-      await api(ctx, API + '/review/presets/delete', { method: 'POST', body: { id } });
-      if (!aliveRef.current) return;
-      setPresets((previous) => ({
-        ...previous,
-        custom: previous.custom.filter((preset) => preset.id !== id),
-      }));
-    } catch (err) {
-      if (aliveRef.current) setError(err.message);
-    }
-  };
-
-  const run = async () => {
-    setRunning(true);
-    setError('');
-    setResult(null);
-    setStep('running');
-    try {
-      /* 与 npm 的发布前审查共用同一套后端：/review/project 一次覆盖
-     * git 改动与包内容，避免两份审查逻辑各自演化。GitHub 面板只要
-     * git 那部分，所以关掉 includePack。 */
-    const data = await api(ctx, API + '/review/project', {
-        method: 'POST',
-        body: {
-          path: props.path,
-          presetIds: selectedIds,
-          customPrompt: customPrompt.trim(),
-          provider: modelValue.provider,
-          model: modelValue.model,
-          reasoningEffort: modelValue.reasoningEffort || undefined,
-          includeGit: true,
-          // GitHub 面板只关心即将提交的改动，不重复审 npm 包内容。
-          includePack: false,
-          maxFiles,
-        },
-      });
-      if (!aliveRef.current) return;
-      setResult(data);
-      setStep('result');
-      if (props.onReviewed) props.onReviewed(data);
-    } catch (err) {
-      if (!aliveRef.current) return;
-      setError(err.message);
-      setStep('confirm');
-    } finally {
-      if (aliveRef.current) setRunning(false);
-    }
-  };
-
-  /**
-   * The files the confirmation screen advertises.
-   *
-   * The authoritative list only exists after the Host collects the diff, so
-   * this is the caller's best estimate from the status it already has; the
-   * wording says so for exactly that reason.
-   */
-  const estimatedFiles = (props.status && Array.isArray(props.status.files)
-    ? props.status.files.filter((file) => (stagedOnly ? file.staged : true))
-    : []);
-
-  /* ---------------- screen 1: configure ---------------- */
-  const configureBody = [
-    h('div', { className: 'dsh-push-rv-head', key: 'head' },
-      h('span', { className: 'dsh-push-rv-title' }, t('rvTitle')),
-      // A dialog that opened by itself must say why. Computed inline on
-      // purpose: a component-local flag was once declared in ANOTHER
-      // component by mistake, and the resulting ReferenceError stopped the
-      // whole sidebar from opening.
-      (props.pending && props.pending.source === 'agent')
-        ? h('span', { className: 'dsh-push-rv-agenttag', title: t('rvAgentAskedHint') },
-          t('rvAgentAsked'))
-        : null,
-      h('span', { className: 'dsh-push-rv-spacer' }),
-      h('button', {
-        type: 'button',
-        className: 'dsh-push-iconbtn' + (settingsOpen ? ' is-on' : ''),
-        title: t('rvSettings'),
-        'aria-label': t('rvSettings'),
-        onClick: () => setSettingsOpen((v) => !v),
-      }, h(Icon, { name: 'gear', size: 14 })),
-      h('button', {
-        type: 'button',
-        className: 'dsh-push-iconbtn',
-        title: t('rvClose'),
-        'aria-label': t('rvClose'),
-        onClick: props.onClose,
-      }, h(Icon, { name: 'close', size: 13 }))),
-
-    h('div', { className: 'dsh-push-rv-sub', key: 'model' },
-      h('span', { className: 'dsh-push-rv-sub-label' }, t('rvModel')),
-      h(ModelPicker, { models, value: modelValue, onChange: setModelValue })),
-
-    settingsOpen
-      ? h('div', { className: 'dsh-push-rv-settings', key: 'settings' },
-        h(ReviewField, { label: t('rvStagedOnly') },
-          h(Switch, { checked: stagedOnly, label: t('rvStagedOnly'), onChange: setStagedOnly })),
-        h(ReviewField, { label: t('rvMaxFiles') },
-          h('input', {
-            className: 'dsh-push-input dsh-push-rv-number',
-            type: 'number',
-            min: 1,
-            max: 500,
-            value: String(maxFiles),
-            onChange: (event) => {
-              const next = Number(event.target.value);
-              setMaxFiles(Number.isFinite(next) && next > 0 ? Math.trunc(next) : 60);
-            },
-          })))
-      : null,
-
-    h('div', { className: 'dsh-push-rv-divider', key: 'd1' }),
-
-    // The ONLY scrolling region: presets can be numerous, so everything else
-    // stays put and the footer is always reachable.
-    h('div', { className: 'dsh-push-rv-scroll', key: 'presets' },
-      presets.categories.map((category) => {
-        const inCategory = allPresets.filter((preset) => preset.category === category.id);
-        if (inCategory.length === 0) return null;
-        return h('div', { className: 'dsh-push-rv-group', key: category.id },
-          h('div', { className: 'dsh-push-rv-group-head' }, category.label),
-          h('div', { className: 'dsh-push-rv-cards' }, inCategory.map((preset) => {
-            const on = Boolean(picked[preset.id]);
-            return h('button', {
-              key: preset.id,
-              type: 'button',
-              className: 'dsh-push-rv-card' + (on ? ' is-on' : ''),
-              'aria-pressed': on ? 'true' : 'false',
-              onClick: () => togglePreset(preset.id),
-            },
-              h('span', { className: 'dsh-push-rv-card-check' },
-                on ? h(Icon, { name: 'check', size: 11 }) : null),
-              h('span', { className: 'dsh-push-rv-card-main' },
-                h('span', { className: 'dsh-push-rv-card-title' }, preset.title),
-                h('span', { className: 'dsh-push-rv-card-desc' }, preset.description)),
-              preset.builtin
-                ? null
-                : h('span', {
-                  className: 'dsh-push-rv-card-del',
-                  role: 'button',
-                  tabIndex: 0,
-                  title: t('rvDeletePreset'),
-                  onClick: (event) => {
-                    event.stopPropagation();
-                    deletePreset(preset.id);
-                  },
-                }, h(Icon, { name: 'close', size: 10 })));
-          })));
-      })),
-
-    h('div', { className: 'dsh-push-rv-divider', key: 'd2' }),
-
-    h('div', { className: 'dsh-push-rv-custom', key: 'custom' },
-      h('div', { className: 'dsh-push-rv-custom-head' },
-        h('span', null, t('rvCustomPrompt')),
-        saveOpen
-          ? h('div', { className: 'dsh-push-rv-inline' },
-            h('input', {
-              className: 'dsh-push-input dsh-push-rv-number',
-              type: 'text',
-              placeholder: t('rvSavePresetTitle'),
-              value: saveTitle,
-              onChange: (event) => setSaveTitle(event.target.value),
-              onKeyDown: (event) => { if (event.key === 'Enter') savePreset(); },
-            }),
-            h(Btn, { kind: 'primary', mini: true, onClick: savePreset }, t('rvSave')),
-            h(Btn, { mini: true, onClick: () => setSaveOpen(false) }, t('rvCancel')))
-          : h(Btn, {
-            mini: true,
-            disabled: customPrompt.trim() === '',
-            onClick: () => setSaveOpen(true),
-          }, t('rvSavePreset'))),
-      h('textarea', {
-        className: 'dsh-push-rv-textarea',
-        placeholder: t('rvCustomPlaceholder'),
-        value: customPrompt,
-        onChange: (event) => setCustomPrompt(event.target.value),
-      })),
-
-    error ? h('div', { className: 'dsh-push-error dsh-push-rv-error', key: 'err' }, error) : null,
-    notice ? h('div', { className: 'dsh-push-ok dsh-push-rv-error', key: 'notice' }, notice) : null,
-  ];
-
-  const configureFooter = [
-    h('span', { className: 'dsh-push-rv-muted', key: 'count' },
-      selectedIds.length > 0
-        ? t('rvSelected', { n: selectedIds.length })
-        : t('rvSelectionEmpty')),
-    h('span', { className: 'dsh-push-rv-spacer', key: 'spacer' }),
-    h(Btn, { key: 'cancel', onClick: props.onClose }, t('rvCancel')),
-    h(Btn, {
-      key: 'next',
-      kind: 'primary',
-      disabled: !hasSelection,
-      onClick: () => { setStep('confirm'); setResult(null); },
-    }, t('rvNext')),
-  ];
-
-  /* ---------------- screen 2: confirm ---------------- */
-  const confirmBody = [
-    h('div', { className: 'dsh-push-rv-head', key: 'head' },
-      h('span', { className: 'dsh-push-rv-title' }, t('rvConfirmTitle')),
-      h('span', { className: 'dsh-push-rv-spacer' }),
-      h('button', {
-        type: 'button',
-        className: 'dsh-push-iconbtn',
-        title: t('rvClose'),
-        'aria-label': t('rvClose'),
-        onClick: props.onClose,
-      }, h(Icon, { name: 'close', size: 13 }))),
-
-    h('div', { className: 'dsh-push-rv-confirm', key: 'body' },
-      h(ReviewField, { label: t('rvConfirmModel') },
-        h(ModelPicker, { models, value: modelValue, onChange: setModelValue })),
-
-      h(ReviewField, { label: t('rvConfirmEffort') },
-        h('span', { className: 'dsh-push-rv-muted' },
-          effortLabelFor(models, modelValue) || t('rvEffortDefault'))),
-
-      h('div', { className: 'dsh-push-rv-files' },
-        h('button', {
-          type: 'button',
-          className: 'dsh-push-rv-files-head',
-          onClick: () => setFilesOpen((v) => !v),
-        },
-          h(Icon, { name: 'chevron', size: 11 }),
-          h('span', null, t('rvConfirmFiles', { n: estimatedFiles.length })),
-          h('span', { className: 'dsh-push-rv-muted' }, ' (' + t('rvConfirmFilesHint') + ')')),
-        filesOpen
-          ? h('div', { className: 'dsh-push-rv-filelist' },
-            estimatedFiles.length === 0
-              ? h('div', { className: 'dsh-push-rv-muted' }, t('rvNoFindings'))
-              : estimatedFiles.map((file) => h('div', {
-                key: file.path,
-                className: 'dsh-push-rv-filerow',
-              },
-                h('span', { className: 'dsh-push-rv-filename' }, file.path),
-                h('span', { className: 'dsh-push-rv-muted' },
-                  ' +' + (file.additions || 0) + ' -' + (file.deletions || 0)))))
-          : null),
-
-      h(ReviewField, { label: t('rvConfirmFeatures') },
-        h('div', { className: 'dsh-push-rv-chips' },
-          selectedIds.length === 0 && customPrompt.trim() === ''
-            ? h('span', { className: 'dsh-push-rv-muted' }, t('rvSelectionEmpty'))
-            : [
-              ...allPresets
-                .filter((preset) => picked[preset.id])
-                .map((preset) => h('span', {
-                  key: preset.id,
-                  className: 'dsh-push-pill',
-                }, preset.title)),
-              customPrompt.trim() === ''
-                ? null
-                : h('span', { key: 'custom', className: 'dsh-push-pill dsh-push-pill--active' },
-                  t('rvConfirmCustomChip')),
-            ]))),
-
-    error ? h('div', { className: 'dsh-push-error dsh-push-rv-error', key: 'err' }, error) : null,
-  ];
-
-  const confirmFooter = [
-    h(Btn, { key: 'back', onClick: () => setStep('configure') }, t('rvBack')),
-    h('span', { className: 'dsh-push-rv-spacer', key: 'spacer' }),
-    running
-      ? h('span', { className: 'dsh-push-rv-muted', key: 'running' },
-        t('rvRunningWith', { model: modelValue.model || t('rvNoModels') }))
-      : h(Btn, { key: 'start', kind: 'primary', onClick: run }, t('rvStart')),
-  ];
-
-  /* ---------------- screen 3: result ---------------- */
-  const findings = (result && result.findings) || [];
-  const resultBody = [
-    h('div', { className: 'dsh-push-rv-head', key: 'head' },
-      h('span', { className: 'dsh-push-rv-title' }, t('rvResult')),
-      h('span', { className: 'dsh-push-rv-spacer' }),
-      h('button', {
-        type: 'button',
-        className: 'dsh-push-iconbtn',
-        title: t('rvClose'),
-        'aria-label': t('rvClose'),
-        onClick: props.onClose,
-      }, h(Icon, { name: 'close', size: 13 }))),
-
-    h('div', { className: 'dsh-push-rv-result', key: 'body' },
-      h('p', { className: 'dsh-push-rv-summary' }, (result && result.summary) || ''),
-      result && result.degraded
-        ? h('div', { className: 'dsh-push-rv-muted' }, t('rvDegraded'))
-        : null,
-      result && result.truncated
-        ? h('div', { className: 'dsh-push-rv-muted' }, t('rvTruncated'))
-        : null,
-      findings.length === 0
-        ? h('div', { className: 'dsh-push-rv-empty' }, t('rvNoFindings'))
-        : h('div', { className: 'dsh-push-rv-findings' }, findings.map((finding, index) => h('div', {
-          key: index,
-          className: 'dsh-push-rv-finding ' + (SEVERITY_TONE[finding.severity] || ''),
-        },
-          h('div', { className: 'dsh-push-rv-finding-head' },
-            h('span', { className: 'dsh-push-rv-sev' },
-              t(SEVERITY_LABEL[finding.severity] || 'rvSeverityInfo')),
-            h('span', { className: 'dsh-push-rv-finding-title' }, finding.title),
-            finding.file
-              ? h('span', { className: 'dsh-push-rv-muted dsh-push-rv-loc' },
-                finding.file + (finding.line ? ':' + finding.line : ''))
-              : null),
-          finding.detail ? h('div', { className: 'dsh-push-rv-finding-detail' }, finding.detail) : null,
-          finding.suggestion
-            ? h('div', { className: 'dsh-push-rv-finding-sug' }, finding.suggestion)
-            : null)))),
-  ];
-
-  return h(Modal, {
-    open: props.open,
-    onClose: props.onClose,
-    // The dialogs render their own header (title + gear + close), so the shell's
-    // title bar is suppressed.
-    bare: true,
-    wide: true,
-    footer: step === 'configure'
-      ? configureFooter
-      : step === 'result'
-        ? [
-          h(Btn, { key: 'again', onClick: () => { setStep('confirm'); setResult(null); } }, t('rvRerun')),
-          h('span', { className: 'dsh-push-rv-spacer', key: 'spacer' }),
-          h(Btn, { key: 'done', kind: 'primary', onClick: props.onClose }, t('rvDone')),
-        ]
-        : confirmFooter,
-  }, step === 'configure' ? configureBody : (step === 'result' ? resultBody : confirmBody));
-}
-
-
     function PushForm(props) {
       const ctx = props.ctx;
       const status = props.status || {};
@@ -11550,16 +10359,26 @@ function ReviewDialog(props) {
         force ? h('div', { className: 'dsh-push-warn' }, t('tabForceWarn')) : null,
         /* Review is independent of pushing: you can check a change without
            sending it anywhere. It sits beside 推送 because that is the moment
-           the user is about to leave the machine. */
-        h('div', { className: 'dsh-push-inline' },
-          h(Btn, {
-            disabled: props.busy,
-            title: props.reviewBlocked ? t('rvBlockedBadge') : undefined,
-            onClick: () => { if (props.onReview) props.onReview(); },
-          }, h(Icon, { name: 'check', size: 12 }), t('rvAgentReview')),
-          props.reviewBlocked
-            ? h('span', { className: 'dsh-push-rv-badge' }, t('rvBlockedBadge'))
-            : null),
+           the user is about to leave the machine.
+
+           审查已独立成插件：按钮只在能力在场时渲染，缺席时给灰色入口。
+           对话框本体由 WorkspaceTab 统一持有（它还要处理 agent 发起的请求），
+           所以这里只负责触发，不自己再开一个对话框——否则会同时出现两个。 */
+        props.reviewAvailable
+          ? h('div', { className: 'dsh-push-inline' },
+            h(Btn, {
+              disabled: props.busy,
+              title: props.reviewBlocked ? t('rvBlockedBadge') : undefined,
+              onClick: () => { if (props.onReview) props.onReview(); },
+            }, h(Icon, { name: 'check', size: 12 }), t('rvAgentReview')),
+            props.reviewBlocked
+              ? h('span', { className: 'dsh-push-rv-badge' }, t('rvBlockedBadge'))
+              : null)
+          : h(FeatureMissing, {
+            label: t('rvAgentReview'),
+            hint: t('reviewNeedPlugin'),
+            packageName: 'dsh-devdock-review',
+          }),
 
         /* The refspec preview: the one place to see exactly what will move. */
         h('div', { className: 'dsh-push-refline' },
@@ -12137,13 +10956,18 @@ function ReviewDialog(props) {
       /* An agent cannot run a review on its own any more: it records a
          request, and this poll turns that request into the ordinary review
          dialog so the user picks the items. Polling is what makes the agent
-         path and the button path end in the same place. */
+         path and the button path end in the same place.
+
+         审查已迁到 dsh-devdock-review，所以待确认请求也要问那个插件。
+         没装就没有这个轮询——不然每次轮询都会打到一条不存在的路由。 */
       useEffect(() => {
         if (!cwd) return undefined;
+        const cap = readCapability('review');
+        if (!cap || typeof cap.api !== 'string') return undefined;
         let live = true;
         const check = async () => {
           try {
-            const data = await api(ctx, API + '/review/pending?path=' + encodeURIComponent(cwd));
+            const data = await api(ctx, cap.api + '/pending?path=' + encodeURIComponent(cwd));
             if (!live || !aliveRef.current) return;
             const pending = data && data.pending;
             if (!pending) return;
@@ -12380,29 +11204,32 @@ function ReviewDialog(props) {
       const openPanel = (name) => setPanel(panel === name ? '' : name);
       const problem = (text) => setToast({ kind: 'err', text });
 
-      /* The review dialog is rendered ONCE, before any early return, so it is
-         available whether or not the directory is a repository. It portals
-         itself over the page, so it must not live inside a scroll child. */
-      const reviewDialog = h(ReviewDialog, {
-        open: reviewOpen,
-        path: cwd,
-        status,
-        ctx,
-        // Seeded when an agent asked for a review; null for a manual click.
-        pending: reviewPending,
-        onClose: () => {
-          setReviewOpen(false);
-          // Answering (either way) frees the slot so a later request can open
-          // a fresh dialog instead of being swallowed by the dedupe guard.
-          const pending = reviewPending;
-          setReviewPending(null);
-          if (pending && pending.id) {
-            api(ctx, API + '/review/pending/clear', { method: 'POST', body: { id: pending.id } })
-              .catch(() => {});
-          }
-        },
-        onReviewed: (result) => setReviewResult(result),
-      });
+      /* 审查已迁到 dsh-devdock-review 独立插件。这里只探测：
+       * 装了就用它的对话框，没装就给一个灰色入口说明去哪装。
+       * 探测走的是页面级能力总线，所以两个包同时装也能互相看见。 */
+      const reviewCap = useCapability('review');
+      const reviewDialog = reviewCap && typeof reviewCap.Dialog === 'function'
+        ? h(reviewCap.Dialog, {
+          open: reviewOpen,
+          path: cwd,
+          status,
+          ctx,
+          // Seeded when an agent asked for a review; null for a manual click.
+          pending: reviewPending,
+          onClose: () => {
+            setReviewOpen(false);
+            // Answering (either way) frees the slot so a later request can open
+            // a fresh dialog instead of being swallowed by the dedupe guard.
+            const pending = reviewPending;
+            setReviewPending(null);
+            if (pending && pending.id) {
+              api(ctx, `${reviewCap.api}/pending/clear`, { method: 'POST', body: { id: pending.id } })
+                .catch(() => {});
+            }
+          },
+          onReviewed: (result) => setReviewResult(result),
+        })
+        : null;
 
       /* npm 不是「目录」概念，所以这个入口在 npm 模式下不看 cwd：
        * 直接给账号与包列表，避免出现一个永远空着的 Git 面板。 */
@@ -12608,8 +11435,9 @@ function ReviewDialog(props) {
             busy,
             ctx,
             cwd,
-            // The review button lives inside PushForm (next to 推送); this
-            // handler is what makes clicking it open the dialog.
+            // 审查已独立成插件：这里把「能力在不在」告诉 PushForm，
+            // 它在场就渲染按钮、缺席就渲染灰色入口。
+            reviewAvailable: Boolean(reviewCap && typeof reviewCap.Dialog === 'function'),
             onReview: () => setReviewOpen(true),
             // A blocker finding warns on the push button; it never disables it,
             // because the user may have a reason to push anyway.

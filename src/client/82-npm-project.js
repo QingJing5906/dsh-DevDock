@@ -17,7 +17,6 @@ function NpmProjectPanel(props) {
   // 目录：工作区标签页有 scope 时以它为准，否则用面板里选的。
   const dirState = useNpmDir(ctx, props.cwd || '');
   const cwd = dirState.dir;
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewDone, setReviewDone] = useState(null);
   const aliveRef = useRef(true);
 
@@ -56,15 +55,9 @@ function NpmProjectPanel(props) {
       h('div', { className: 'dsh-push-group' },
         h('div', { className: 'dsh-push-group-head' },
           h('span', null, t('npmReviewTitle')),
-          h(Btn, { mini: true, onClick: () => setReviewOpen(true) }, t('npmReviewOpen'))),
+          ),
         h('div', { className: 'dsh-push-row-hint' }, t('npmReviewHint'))),
-      h(ProjectReviewDialog, {
-        open: reviewOpen,
-        ctx,
-        cwd,
-        onClose: () => setReviewOpen(false),
-        onReviewed: (data) => setReviewDone(data),
-      }));
+      h(ReviewEntry, { dialog: 'NpmDialog', ctx, onReviewed: (data) => setReviewDone(data) }));
   }
 
   /* 没有 package.json：给出创建入口，而不是一句死路提示。 */
@@ -126,7 +119,7 @@ function NpmProjectPanel(props) {
     h('div', { className: 'dsh-push-group' },
       h('div', { className: 'dsh-push-group-head' },
         h('span', null, t('npmReviewTitle')),
-        h(Btn, { mini: true, onClick: () => setReviewOpen(true) }, t('npmReviewOpen'))),
+        ),
       reviewDone
         ? h('div', { className: 'dsh-push-npm-facts' },
           packageFact(t('npmReviewFindings'), String((reviewDone.findings || []).length)),
@@ -136,14 +129,6 @@ function NpmProjectPanel(props) {
 
     h(NpmPackPanel, { ctx, cwd }),
     h(NpmDepsSection, { ctx, cwd }),
-    h(ProjectReviewDialog, {
-      open: reviewOpen,
-      ctx,
-      cwd,
-      // 已有结果时直接进结果页：摘要是「看结果」，不是「再跑一次」。
-      initialResult: reviewDone,
-      onClose: () => setReviewOpen(false),
-      onReviewed: (data) => setReviewDone(data),
-    }));
+    h(ReviewEntry, { dialog: 'NpmDialog', ctx, initialResult: reviewDone, onReviewed: (data) => setReviewDone(data) }));
 }
 

@@ -17,7 +17,6 @@ function NpmSection(props) {
   const [managePkg, setManagePkg] = useState(null);
   // 设置页同样自己记一个目录；三处共用同一个偏好键。
   const dirState = useNpmDir(ctx, '');
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewDone, setReviewDone] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -92,7 +91,7 @@ function NpmSection(props) {
         h('span', null, t('npmPackagesSection')),
         h(Btn, { mini: true, disabled: busy, onClick: refresh },
           busy ? t('loading') : t('refresh')),
-        h(Btn, { mini: true, onClick: () => setReviewOpen(true) }, t('npmReviewOpen'))),
+        ),
       viewSwitch,
       error ? h('div', { className: 'dsh-push-error' }, error) : null,
       list),
@@ -105,13 +104,7 @@ function NpmSection(props) {
       onClose: () => setManagePkg(null),
       onChanged: loadPackages,
     }),
-    h(ProjectReviewDialog, {
-      open: reviewOpen,
-      ctx,
-      cwd: dirState.dir,
-      onClose: () => setReviewOpen(false),
-      onReviewed: (data) => setReviewDone(data),
-    }));
+    h(ReviewEntry, { dialog: 'NpmDialog', ctx, cwd: dirState.dir, onReviewed: (data) => setReviewDone(data) }));
 }
 
 /**

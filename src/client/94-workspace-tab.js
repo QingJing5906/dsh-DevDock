@@ -149,13 +149,18 @@
       /* An agent cannot run a review on its own any more: it records a
          request, and this poll turns that request into the ordinary review
          dialog so the user picks the items. Polling is what makes the agent
-         path and the button path end in the same place. */
+         path and the button path end in the same place.
+
+         审查已迁到 dsh-devdock-review，所以待确认请求也要问那个插件。
+         没装就没有这个轮询——不然每次轮询都会打到一条不存在的路由。 */
       useEffect(() => {
         if (!cwd) return undefined;
+        const cap = readCapability('review');
+        if (!cap || typeof cap.api !== 'string') return undefined;
         let live = true;
         const check = async () => {
           try {
-            const data = await api(ctx, API + '/review/pending?path=' + encodeURIComponent(cwd));
+            const data = await api(ctx, cap.api + '/pending?path=' + encodeURIComponent(cwd));
             if (!live || !aliveRef.current) return;
             const pending = data && data.pending;
             if (!pending) return;
@@ -392,29 +397,32 @@
       const openPanel = (name) => setPanel(panel === name ? '' : name);
       const problem = (text) => setToast({ kind: 'err', text });
 
-      /* The review dialog is rendered ONCE, before any early return, so it is
-         available whether or not the directory is a repository. It portals
-         itself over the page, so it must not live inside a scroll child. */
-      const reviewDialog = h(ReviewDialog, {
-        open: reviewOpen,
-        path: cwd,
-        status,
-        ctx,
-        // Seeded when an agent asked for a review; null for a manual click.
-        pending: reviewPending,
-        onClose: () => {
-          setReviewOpen(false);
-          // Answering (either way) frees the slot so a later request can open
-          // a fresh dialog instead of being swallowed by the dedupe guard.
-          const pending = reviewPending;
-          setReviewPending(null);
-          if (pending && pending.id) {
-            api(ctx, API + '/review/pending/clear', { method: 'POST', body: { id: pending.id } })
-              .catch(() => {});
-          }
-        },
-        onReviewed: (result) => setReviewResult(result),
-      });
+      /* 审查已迁到 dsh-devdock-review 独立插件。这里只探测：
+       * 装了就用它的对话框，没装就给一个灰色入口说明去哪装。
+       * 探测走的是页面级能力总线，所以两个包同时装也能互相看见。 */
+      const reviewCap = useCapability('review');
+      const reviewDialog = reviewCap && typeof reviewCap.Dialog === 'function'
+        ? h(reviewCap.Dialog, {
+          open: reviewOpen,
+          path: cwd,
+          status,
+          ctx,
+          // Seeded when an agent asked for a review; null for a manual click.
+          pending: reviewPending,
+          onClose: () => {
+            setReviewOpen(false);
+            // Answering (either way) frees the slot so a later request can open
+            // a fresh dialog instead of being swallowed by the dedupe guard.
+            const pending = reviewPending;
+            setReviewPending(null);
+            if (pending && pending.id) {
+              api(ctx, `${reviewCap.api}/pending/clear`, { method: 'POST', body: { id: pending.id } })
+                .catch(() => {});
+            }
+          },
+          onReviewed: (result) => setReviewResult(result),
+        })
+        : null;
 
       /* npm 不是「目录」概念，所以这个入口在 npm 模式下不看 cwd：
        * 直接给账号与包列表，避免出现一个永远空着的 Git 面板。 */
@@ -620,8 +628,9 @@
             busy,
             ctx,
             cwd,
-            // The review button lives inside PushForm (next to 推送); this
-            // handler is what makes clicking it open the dialog.
+            // 审查已独立成插件：这里把「能力在不在」告诉 PushForm，
+            // 它在场就渲染按钮、缺席就渲染灰色入口。
+            reviewAvailable: Boolean(reviewCap && typeof reviewCap.Dialog === 'function'),
             onReview: () => setReviewOpen(true),
             // A blocker finding warns on the push button; it never disables it,
             // because the user may have a reason to push anyway.
