@@ -21,12 +21,24 @@
   点下去毫无反应。改成 `aria-disabled` + 点击展开 `npm i <包名>`：无障碍语义
   仍标为不可用，但交互上能作答。
 
+### 已知限制
+
+- **`dsh-devdock` 与 `dsh-devdock-npm` 不能同时安装**。全量包自带 npm 能力，
+  直接注册 `/api/push/npm/*`；npm 独立包经内核挂的是同一批路径，后者会撞
+  重复路径检查。已在 npm 插件的 `apply` 里加了探测：先看内核里有没有 `npm`
+  平台，有就安静跳过并打印一句可照做的说明（而不是抛「重启试试」这种误导
+  信息）。README 也写明了这条互斥关系。
+- `dsh-devdock-cloudflare` 没有这个问题：全量包里是 `/api/push/cf/*`，
+  独立包是 `/api/push/cloudflare/cf/*`，路径不重叠。
+
 ### 测试
 
 - `verify-npm-review-entry.mjs` 重写为守「单入口 + 正确分流」，新增断言：
   面板不再各自维护 `reviewOpen`、`FeatureMissing` 不是死按钮、缺席分支直接
   return 灰入口。
-- 元包 713 项断言（36 个套件）通过。
+- 新增 `dsh-devdock-npm/tests/verify-coexist.mjs`（13 项）：验证与全量包
+  共存时的两种应对——探测到已有平台就跳过、注册期冲突给可执行建议。
+- 元包 713 项断言（36 个套件）、npm 包 156 项（4 个套件）通过。
 
 ## [2.8.0] - 2026-11-28
 

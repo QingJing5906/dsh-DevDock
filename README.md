@@ -12,17 +12,33 @@
 
 ## 生态结构（v3 起）
 
-DevDock 从单体插件拆成**一个内核 + 三个平台插件**，用户可按需安装：
+DevDock 从单体插件拆成**一个内核 + 三个平台插件 + 一个可选审查插件**，用户可按需安装：
 
 | 包 | 角色 |
 |---|---|
 | `dsh-devdock` | **元包**：装它就是全量安装（等同 v2 的体验） |
-| `dsh-devdock-core` | 内核：账号与设置存储、共享 UI、统一 `devdock` 工具、平台协议 |
+| `dsh-devdock-core` | 内核：账号与设置存储、共享 UI、统一 `devdock` 工具、平台协议、能力总线 |
 | `dsh-devdock-github` | GitHub / Git 平台 |
 | `dsh-devdock-npm` | npm 平台 |
 | `dsh-devdock-cloudflare` | Cloudflare 平台 |
+| `dsh-devdock-review` | 发布前审查（可选功能，GitHub / npm 的审查入口会探测它） |
 
 只想要 npm？装 `dsh-devdock-core` + `dsh-devdock-npm` 即可，不必带上 GitHub 与 Cloudflare。
+再装上 `dsh-devdock-review` 就能用发布前审查；不装的话那个入口是灰色并提示去装。
+
+### 两条安装路线互斥，不要混装
+
+| 路线 | 装什么 |
+|---|---|
+| **全量安装**（推荐给个人使用） | 只装 `dsh-devdock` |
+| **按需安装** | `dsh-devdock-core` + 想要的平台插件（+ 需要时 `dsh-devdock-review`） |
+
+**不要同时装 `dsh-devdock` 和 `dsh-devdock-npm`**：全量包自带 npm 能力，它直接
+注册 `/api/push/npm/*`；npm 独立包经内核挂出来的是同一批路径。两者同时装时
+后者会撞上重复路径检查而注册失败（插件本身不会崩，但那份 npm 界面不会出现）。
+
+`dsh-devdock-cloudflare` 没有这个问题（全量包里它的路径是 `/api/push/cf/*`，
+独立包是 `/api/push/cloudflare/cf/*`，不重叠）。
 
 - 架构与分层理由：[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
 - 各包开发索引：[docs/INDEX.md](./docs/INDEX.md)
