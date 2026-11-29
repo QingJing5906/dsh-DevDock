@@ -215,8 +215,33 @@ factory。内核的 factory 已注册，所以平台拿到的必然是就绪导�
 | `dsh-devdock-cloudflare` | ✅ `client.js` 已生成（三段界面 + 124 条文案） |
 | `dsh-devdock-npm` | ✅ `client.js` 已生成（账号/包/发布三段界面，审查入口探测式） |
 | `dsh-devdock-review` | ✅ `client.js` 已生成（三个审查对话框 + 三段面板 + 能力登记） |
-| `dsh-devdock-github` | ⏳ 待迁移（最大，约 7000 行） |
+| `dsh-devdock-github` | ✅ `client.js` 已生成（三段界面 + 351 条文案，57 路由 / 9 动作） |
 | `dsh-devdock`（元包） | 仍自己带全部界面 — 迁移期并存，不影响用户 |
+
+### 六个包的测试基线
+
+| 包 | 断言 |
+|---|---|
+| `dsh-devdock`（元包） | 713 |
+| `dsh-devdock-core` | 76 |
+| `dsh-devdock-cloudflare` | 57 |
+| `dsh-devdock-npm` | 156 |
+| `dsh-devdock-review` | 261 |
+| `dsh-devdock-github` | 309 |
+
+迁移已完成，元包进入「保持现状、不再扩功能」状态。是否把它改造成纯依赖聚合包
+（`dependencies` 里只放四个子包，自己不再带实现）是下一步的独立决策——那会
+改变已发布包的安装语义，需要单独评估。
+
+### 迁移等价性怎么验证
+
+拆包最容易犯的错不是「编译不过」，而是「少搬一条路由」——后者表现为某个
+按钮点了没反应，而所有单元测试仍然全绿。
+
+所以 `dsh-devdock-github/tests/verify-parity.mjs` 直接读元包源码，逐条比对新
+旧两边的路由表、host 方法、agent 动作。这个做法值得其它平台包照抄：它比对
+的是**两份实现**，不是单份实现的自我一致性。
+
 
 
 ### `index.js` 必须是「字节稳定 shim」

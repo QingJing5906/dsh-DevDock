@@ -29,7 +29,15 @@
 | `dsh-devdock-npm` | 账号、包的浏览、打包、发布 | `src/host/platform.js`、`client.js` |
 | `dsh-devdock-cloudflare` | Pages/Workers/域名与 DNS、部署、用量 | `src/host/platform.js`、`client.js` |
 | `dsh-devdock-review` | 发布前审查：git / npm 包 / 整个项目 | `src/host/platform.js`、`client.js` |
-| `dsh-devdock` | 元包：只声明依赖，不含业务代码 | `package.json` |
+| `dsh-devdock` | 元包：**仍自带全部实现**，是「全量安装」那条路 | `src/host/*.js`、`src/client/*` |
+
+> **元包的当前状态**：四个平台都已独立成包，但元包自身还没改成纯依赖聚合——
+> 它的 `src/host/` 与 `src/client/` 仍是完整实现，`package.json` 里也没有
+> `dependencies`。所以「全量安装」与「按需安装」目前是两条并行的代码路径。
+>
+> 改成纯聚合包会改变已发布包的安装语义（装 `dsh-devdock` 会连带装四个子包），
+> 需要单独评估与一次独立发布，不在本轮范围内。
+
 
 ---
 

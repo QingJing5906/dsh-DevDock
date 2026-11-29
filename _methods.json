@@ -1,0 +1,776 @@
+[
+ {
+  "name": "constructor",
+  "isPrivate": false,
+  "from": 396,
+  "to": 403
+ },
+ {
+  "name": "runner",
+  "isPrivate": false,
+  "from": 410,
+  "to": 420
+ },
+ {
+  "name": "secrets",
+  "isPrivate": true,
+  "from": 422,
+  "to": 425
+ },
+ {
+  "name": "scrub",
+  "isPrivate": true,
+  "from": 427,
+  "to": 430
+ },
+ {
+  "name": "requireAccount",
+  "isPrivate": true,
+  "from": 432,
+  "to": 442
+ },
+ {
+  "name": "touch",
+  "isPrivate": true,
+  "from": 444,
+  "to": 459
+ },
+ {
+  "name": "gitProbe",
+  "isPrivate": false,
+  "from": 461,
+  "to": 486
+ },
+ {
+  "name": "state",
+  "isPrivate": false,
+  "from": 490,
+  "to": 503
+ },
+ {
+  "name": "addTokenAccount",
+  "isPrivate": false,
+  "from": 505,
+  "to": 537
+ },
+ {
+  "name": "deviceStart",
+  "isPrivate": false,
+  "from": 539,
+  "to": 546
+ },
+ {
+  "name": "devicePoll",
+  "isPrivate": false,
+  "from": 548,
+  "to": 584
+ },
+ {
+  "name": "activateAccount",
+  "isPrivate": false,
+  "from": 586,
+  "to": 600
+ },
+ {
+  "name": "removeAccount",
+  "isPrivate": false,
+  "from": 602,
+  "to": 621
+ },
+ {
+  "name": "updateSettings",
+  "isPrivate": false,
+  "from": 623,
+  "to": 650
+ },
+ {
+  "name": "repos",
+  "isPrivate": false,
+  "from": 654,
+  "to": 673
+ },
+ {
+  "name": "repoDetail",
+  "isPrivate": false,
+  "from": 675,
+  "to": 687
+ },
+ {
+  "name": "repoCreate",
+  "isPrivate": false,
+  "from": 689,
+  "to": 708
+ },
+ {
+  "name": "repoDelete",
+  "isPrivate": false,
+  "from": 710,
+  "to": 732
+ },
+ {
+  "name": "repoManage",
+  "isPrivate": false,
+  "from": 734,
+  "to": 752
+ },
+ {
+  "name": "repoUpdate",
+  "isPrivate": false,
+  "from": 754,
+  "to": 799
+ },
+ {
+  "name": "repoBranchRename",
+  "isPrivate": false,
+  "from": 801,
+  "to": 815
+ },
+ {
+  "name": "repoBranchDelete",
+  "isPrivate": false,
+  "from": 817,
+  "to": 830
+ },
+ {
+  "name": "repoBranchProtect",
+  "isPrivate": false,
+  "from": 832,
+  "to": 854
+ },
+ {
+  "name": "repoReleaseDelete",
+  "isPrivate": false,
+  "from": 856,
+  "to": 869
+ },
+ {
+  "name": "repoReleaseUpdate",
+  "isPrivate": false,
+  "from": 871,
+  "to": 915
+ },
+ {
+  "name": "repoCollaboratorAdd",
+  "isPrivate": false,
+  "from": 917,
+  "to": 931
+ },
+ {
+  "name": "repoCollaboratorRemove",
+  "isPrivate": false,
+  "from": 933,
+  "to": 946
+ },
+ {
+  "name": "repoRename",
+  "isPrivate": false,
+  "from": 948,
+  "to": 973
+ },
+ {
+  "name": "repoTransfer",
+  "isPrivate": false,
+  "from": 975,
+  "to": 995
+ },
+ {
+  "name": "releases",
+  "isPrivate": false,
+  "from": 997,
+  "to": 1009
+ },
+ {
+  "name": "releaseCreate",
+  "isPrivate": false,
+  "from": 1011,
+  "to": 1034
+ },
+ {
+  "name": "contributions",
+  "isPrivate": false,
+  "from": 1036,
+  "to": 1058
+ },
+ {
+  "name": "notifications",
+  "isPrivate": false,
+  "from": 1060,
+  "to": 1076
+ },
+ {
+  "name": "notificationRead",
+  "isPrivate": false,
+  "from": 1078,
+  "to": 1089
+ },
+ {
+  "name": "localStatus",
+  "isPrivate": false,
+  "from": 1093,
+  "to": 1123
+ },
+ {
+  "name": "localLog",
+  "isPrivate": false,
+  "from": 1125,
+  "to": 1139
+ },
+ {
+  "name": "localDiff",
+  "isPrivate": false,
+  "from": 1141,
+  "to": 1156
+ },
+ {
+  "name": "localCommitDetail",
+  "isPrivate": false,
+  "from": 1158,
+  "to": 1169
+ },
+ {
+  "name": "localRemotes",
+  "isPrivate": false,
+  "from": 1171,
+  "to": 1181
+ },
+ {
+  "name": "tokenForRemote",
+  "isPrivate": true,
+  "from": 1183,
+  "to": 1212
+ },
+ {
+  "name": "githubHttpsToken",
+  "isPrivate": true,
+  "from": 1214,
+  "to": 1237
+ },
+ {
+  "name": "runnerAndSecrets",
+  "isPrivate": true,
+  "from": 1239,
+  "to": 1247
+ },
+ {
+  "name": "pickRemote",
+  "isPrivate": true,
+  "from": 1249,
+  "to": 1265
+ },
+ {
+  "name": "localInit",
+  "isPrivate": false,
+  "from": 1267,
+  "to": 1307
+ },
+ {
+  "name": "localSetRemote",
+  "isPrivate": false,
+  "from": 1309,
+  "to": 1329
+ },
+ {
+  "name": "localFetch",
+  "isPrivate": false,
+  "from": 1331,
+  "to": 1348
+ },
+ {
+  "name": "localPull",
+  "isPrivate": false,
+  "from": 1350,
+  "to": 1368
+ },
+ {
+  "name": "localPush",
+  "isPrivate": false,
+  "from": 1370,
+  "to": 1463
+ },
+ {
+  "name": "resolvePushTarget",
+  "isPrivate": true,
+  "from": 1465,
+  "to": 1545
+ },
+ {
+  "name": "safeRemotes",
+  "isPrivate": true,
+  "from": 1547,
+  "to": 1560
+ },
+ {
+  "name": "remoteRepo",
+  "isPrivate": true,
+  "from": 1562,
+  "to": 1567
+ },
+ {
+  "name": "remoteForRepo",
+  "isPrivate": true,
+  "from": 1569,
+  "to": 1586
+ },
+ {
+  "name": "pushTargets",
+  "isPrivate": false,
+  "from": 1588,
+  "to": 1630
+ },
+ {
+  "name": "pushRemotes",
+  "isPrivate": false,
+  "from": 1632,
+  "to": 1664
+ },
+ {
+  "name": "pushMemory",
+  "isPrivate": false,
+  "from": 1666,
+  "to": 1684
+ },
+ {
+  "name": "localForgetPushTarget",
+  "isPrivate": false,
+  "from": 1686,
+  "to": 1704
+ },
+ {
+  "name": "localCommit",
+  "isPrivate": false,
+  "from": 1706,
+  "to": 1725
+ },
+ {
+  "name": "localCheckout",
+  "isPrivate": false,
+  "from": 1727,
+  "to": 1742
+ },
+ {
+  "name": "localBranch",
+  "isPrivate": false,
+  "from": 1744,
+  "to": 1760
+ },
+ {
+  "name": "localBranchDelete",
+  "isPrivate": false,
+  "from": 1762,
+  "to": 1777
+ },
+ {
+  "name": "localMerge",
+  "isPrivate": false,
+  "from": 1779,
+  "to": 1790
+ },
+ {
+  "name": "localReset",
+  "isPrivate": false,
+  "from": 1792,
+  "to": 1810
+ },
+ {
+  "name": "localRevert",
+  "isPrivate": false,
+  "from": 1812,
+  "to": 1827
+ },
+ {
+  "name": "localTag",
+  "isPrivate": false,
+  "from": 1829,
+  "to": 1850
+ },
+ {
+  "name": "localStash",
+  "isPrivate": false,
+  "from": 1852,
+  "to": 1866
+ },
+ {
+  "name": "localStashPop",
+  "isPrivate": false,
+  "from": 1868,
+  "to": 1881
+ },
+ {
+  "name": "localRestore",
+  "isPrivate": false,
+  "from": 1883,
+  "to": 1899
+ },
+ {
+  "name": "localDiscardAll",
+  "isPrivate": false,
+  "from": 1901,
+  "to": 1914
+ },
+ {
+  "name": "toolReleaseTarget",
+  "isPrivate": true,
+  "from": 1928,
+  "to": 1956
+ },
+ {
+  "name": "toolCall",
+  "isPrivate": false,
+  "from": 1958,
+  "to": 2092
+ },
+ {
+  "name": "cloudflareToolCall",
+  "isPrivate": false,
+  "from": 2094,
+  "to": 2179
+ },
+ {
+  "name": "repoLanguages",
+  "isPrivate": false,
+  "from": 2183,
+  "to": 2207
+ },
+ {
+  "name": "releaseAssetDelete",
+  "isPrivate": false,
+  "from": 2209,
+  "to": 2228
+ },
+ {
+  "name": "releaseAssetUpload",
+  "isPrivate": false,
+  "from": 2229,
+  "to": 2268
+ },
+ {
+  "name": "diagnostics",
+  "isPrivate": false,
+  "from": 2270,
+  "to": 2317
+ },
+ {
+  "name": "npmAccounts",
+  "isPrivate": false,
+  "from": 2320,
+  "to": 2326
+ },
+ {
+  "name": "npmAccountAdd",
+  "isPrivate": false,
+  "from": 2328,
+  "to": 2342
+ },
+ {
+  "name": "npmAccountRemove",
+  "isPrivate": false,
+  "from": 2344,
+  "to": 2354
+ },
+ {
+  "name": "npmAccountActive",
+  "isPrivate": false,
+  "from": 2356,
+  "to": 2366
+ },
+ {
+  "name": "requireNpmAccount",
+  "isPrivate": true,
+  "from": 2368,
+  "to": 2375
+ },
+ {
+  "name": "npmPackages",
+  "isPrivate": false,
+  "from": 2377,
+  "to": 2396
+ },
+ {
+  "name": "npmRunner",
+  "isPrivate": true,
+  "from": 2400,
+  "to": 2404
+ },
+ {
+  "name": "npmInit",
+  "isPrivate": false,
+  "from": 2408,
+  "to": 2458
+ },
+ {
+  "name": "npmPackInspect",
+  "isPrivate": false,
+  "from": 2460,
+  "to": 2476
+ },
+ {
+  "name": "npmPack",
+  "isPrivate": false,
+  "from": 2478,
+  "to": 2492
+ },
+ {
+  "name": "npmPublish",
+  "isPrivate": false,
+  "from": 2494,
+  "to": 2566
+ },
+ {
+  "name": "npmSearch",
+  "isPrivate": false,
+  "from": 2568,
+  "to": 2586
+ },
+ {
+  "name": "npmPreflight",
+  "isPrivate": false,
+  "from": 2588,
+  "to": 2702
+ },
+ {
+  "name": "npmProjectDeps",
+  "isPrivate": false,
+  "from": 2704,
+  "to": 2777
+ },
+ {
+  "name": "npmPackage",
+  "isPrivate": false,
+  "from": 2779,
+  "to": 2794
+ },
+ {
+  "name": "reviewModels",
+  "isPrivate": false,
+  "from": 2798,
+  "to": 2849
+ },
+ {
+  "name": "requireCloudflareAccount",
+  "isPrivate": true,
+  "from": 2853,
+  "to": 2863
+ },
+ {
+  "name": "cloudflareCredential",
+  "isPrivate": true,
+  "from": 2865,
+  "to": 2875
+ },
+ {
+  "name": "cloudflareContext",
+  "isPrivate": true,
+  "from": 2877,
+  "to": 2896
+ },
+ {
+  "name": "cloudflareAccounts",
+  "isPrivate": false,
+  "from": 2898,
+  "to": 2904
+ },
+ {
+  "name": "cloudflareAccountAdd",
+  "isPrivate": false,
+  "from": 2906,
+  "to": 2955
+ },
+ {
+  "name": "cloudflareAccountRemove",
+  "isPrivate": false,
+  "from": 2957,
+  "to": 2967
+ },
+ {
+  "name": "cloudflareAccountActive",
+  "isPrivate": false,
+  "from": 2969,
+  "to": 2979
+ },
+ {
+  "name": "cloudflareAccountSelect",
+  "isPrivate": false,
+  "from": 2981,
+  "to": 2993
+ },
+ {
+  "name": "cloudflareAccountList",
+  "isPrivate": false,
+  "from": 2995,
+  "to": 3003
+ },
+ {
+  "name": "cloudflareProjects",
+  "isPrivate": false,
+  "from": 3005,
+  "to": 3014
+ },
+ {
+  "name": "cloudflareProjectCreate",
+  "isPrivate": false,
+  "from": 3016,
+  "to": 3032
+ },
+ {
+  "name": "cloudflareProjectDelete",
+  "isPrivate": false,
+  "from": 3034,
+  "to": 3052
+ },
+ {
+  "name": "cloudflareWorkers",
+  "isPrivate": false,
+  "from": 3054,
+  "to": 3063
+ },
+ {
+  "name": "cloudflareWorkerDelete",
+  "isPrivate": false,
+  "from": 3065,
+  "to": 3083
+ },
+ {
+  "name": "cloudflareZones",
+  "isPrivate": false,
+  "from": 3085,
+  "to": 3094
+ },
+ {
+  "name": "cloudflareDetect",
+  "isPrivate": false,
+  "from": 3096,
+  "to": 3105
+ },
+ {
+  "name": "cloudflareDeploy",
+  "isPrivate": false,
+  "from": 3107,
+  "to": 3175
+ },
+ {
+  "name": "cloudflareReview",
+  "isPrivate": false,
+  "from": 3177,
+  "to": 3322
+ },
+ {
+  "name": "cloudflareWorkerInit",
+  "isPrivate": false,
+  "from": 3324,
+  "to": 3381
+ },
+ {
+  "name": "cloudflareZoneDetail",
+  "isPrivate": false,
+  "from": 3385,
+  "to": 3396
+ },
+ {
+  "name": "cloudflareDnsList",
+  "isPrivate": false,
+  "from": 3398,
+  "to": 3412
+ },
+ {
+  "name": "cloudflareDnsCreate",
+  "isPrivate": false,
+  "from": 3414,
+  "to": 3432
+ },
+ {
+  "name": "cloudflareDnsUpdate",
+  "isPrivate": false,
+  "from": 3434,
+  "to": 3453
+ },
+ {
+  "name": "cloudflareDnsDelete",
+  "isPrivate": false,
+  "from": 3455,
+  "to": 3470
+ },
+ {
+  "name": "cloudflareZonePurge",
+  "isPrivate": false,
+  "from": 3472,
+  "to": 3483
+ },
+ {
+  "name": "cloudflareZoneDevelopment",
+  "isPrivate": false,
+  "from": 3485,
+  "to": 3499
+ },
+ {
+  "name": "cloudflareProjectDeployments",
+  "isPrivate": false,
+  "from": 3503,
+  "to": 3514
+ },
+ {
+  "name": "cloudflareProjectRollback",
+  "isPrivate": false,
+  "from": 3516,
+  "to": 3530
+ },
+ {
+  "name": "cloudflareProjectDeploymentDelete",
+  "isPrivate": false,
+  "from": 3532,
+  "to": 3549
+ },
+ {
+  "name": "cloudflareProjectEnv",
+  "isPrivate": false,
+  "from": 3553,
+  "to": 3564
+ },
+ {
+  "name": "cloudflareProjectEnvSave",
+  "isPrivate": false,
+  "from": 3566,
+  "to": 3582
+ },
+ {
+  "name": "cloudflareRoutes",
+  "isPrivate": false,
+  "from": 3586,
+  "to": 3595
+ },
+ {
+  "name": "cloudflareRouteCreate",
+  "isPrivate": false,
+  "from": 3597,
+  "to": 3611
+ },
+ {
+  "name": "cloudflareRouteDelete",
+  "isPrivate": false,
+  "from": 3613,
+  "to": 3627
+ },
+ {
+  "name": "cloudflareUsage",
+  "isPrivate": false,
+  "from": 3631,
+  "to": 3641
+ },
+ {
+  "name": "cloudflareDashboard",
+  "isPrivate": false,
+  "from": 3643,
+  "to": 3656
+ },
+ {
+  "name": "llm",
+  "isPrivate": true,
+  "from": 3658,
+  "to": 3670
+ },
+ {
+  "name": "dispose",
+  "isPrivate": false,
+  "from": 3742,
+  "to": 3746
+ }
+]

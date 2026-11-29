@@ -1,6 +1,6 @@
 {
   "name": "dsh-devdock",
-  "version": "2.8.1",
+  "version": "2.9.0",
   "description": "DevDock · 在 DeepSeek Harness 里管理研发账号与服务。GitHub：多账号、仓库管理、工作区版本树、一键推送、推送前 Agent 审查。npm：账号、包的列表/卡片、打包审查、发布前审查、发布与自检。Cloudflare：API Token / Global API Key 登录、项目概览、Pages/Workers/Zones 仪表盘、一键部署静态站点或 Worker、部署前审查。",
   "type": "module",
   "main": "index.js",
